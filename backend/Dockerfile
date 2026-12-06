@@ -1,14 +1,14 @@
 # Build context is the repository root (policies, modules and fixtures ship with the backend).
 FROM openpolicyagent/opa:1.23.0-static AS opa
 
-FROM python:3.13.18-slim-bookworm AS build
+FROM python:3.15.2-slim-bookworm AS build
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy PIP_NO_CACHE_DIR=1
 RUN pip install uv==0.13.10
 WORKDIR /srv/backend
 COPY backend/pyproject.toml backend/uv.lock backend/.python-version ./
 RUN uv sync --frozen --no-dev --no-install-project --python-preference system
 
-FROM python:3.13.18-slim-bookworm
+FROM python:3.15.2-slim-bookworm
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PATH="/srv/backend/.venv/bin:$PATH"
 # Pick up Debian security fixes newer than the base image. pip is removed: it is not needed at runtime
 # and its vendored libraries (urllib3, msgpack, pkg_resources) are what image scanners flag.
