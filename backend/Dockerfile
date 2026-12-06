@@ -10,7 +10,13 @@ RUN uv sync --frozen --no-dev --no-install-project --python-preference system
 
 FROM python:3.13.18-slim-bookworm
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PATH="/srv/backend/.venv/bin:$PATH"
-RUN useradd --system --uid 10001 --no-create-home cloudpilot
+# Pick up Debian security fixes newer than the base image. pip is removed: it is not needed at runtime
+# and its vendored libraries (urllib3, msgpack, pkg_resources) are what image scanners flag.
+# hadolint ignore=DL3005
+RUN apt-get update && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/* \
+    && /usr/local/bin/python -m pip uninstall -y pip \
+    && useradd --system --uid 10001 --no-create-home cloudpilot
 COPY --from=opa /opa /usr/local/bin/opa
 COPY --from=build /srv/backend/.venv /srv/backend/.venv
 COPY backend/app /srv/backend/app
