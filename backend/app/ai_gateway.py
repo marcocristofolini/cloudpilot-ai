@@ -162,7 +162,7 @@ class Gateway:
                     last = e
                     if attempt < self.max_retries:
                         retries += 1
-                except ProviderUnavailable as e:
+                except Exception as e:  # noqa: BLE001 - ProviderUnavailable or any unexpected provider crash
                     last = e
                     break
         raise GatewayError("provider_unavailable", f"all allowed models failed: {last}", 503)
@@ -171,8 +171,9 @@ class Gateway:
     def call(self, db: Session, *, user: str, team: Team, agent_name: str, operation: str,
              system: str, untrusted: str, wrap: bool = True) -> GatewayResult:
         agent = AGENTS.get(agent_name)
+        # Pessimistic default: only the success path below sets "ok", so a crash is never logged as success.
         usage = AIUsage(team_id=team.id, user=user, agent=agent_name, operation=operation,
-                        outcome="ok")
+                        outcome="failed:unexpected")
         started = time.monotonic()
         try:
             with tracer.start_as_current_span("ai_gateway.call") as span:
@@ -203,6 +204,7 @@ class Gateway:
                 cost = 0.0 if model.startswith("local-") else (
                     None if price is None else round(
                         resp.input_tokens / 1000 * price[0] + resp.output_tokens / 1000 * price[1], 6))
+                usage.outcome = "ok"
                 usage.provider = "local" if model.startswith("local-") else "bedrock"
                 usage.model, usage.retries, usage.fallback = model, retries, fallback
                 usage.input_tokens, usage.output_tokens = resp.input_tokens, resp.output_tokens

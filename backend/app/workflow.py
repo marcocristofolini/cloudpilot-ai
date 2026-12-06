@@ -37,12 +37,14 @@ def transition(db: Session, req: Request, to: str, *, actor: str, kind: str, rea
             raise WorkflowError("only a clean policy review may be auto-approved", 403)
         if kind == "human" and req.state != "Awaiting Approval":
             raise WorkflowError("a human approval needs the request to be Awaiting Approval")
-    db.add(Transition(request_id=req.id, from_state=req.state, to_state=to, actor=actor,
+    prev = req.state
+    # State, history row and audit entry are committed together (audit() commits), so the row lock
+    # taken by the caller is held until the new state is visible and history can never disagree with it.
+    req.state, req.reason = to, reason
+    db.add(Transition(request_id=req.id, from_state=prev, to_state=to, actor=actor,
                       actor_kind=kind, reason=reason, evidence=evidence or {}))
     audit(db, actor=actor, team_id=req.team_id, action="workflow.transition", resource=f"request/{req.id}",
-          outcome=to, detail={"from": req.state, "reason": reason})
-    req.state, req.reason = to, reason
-    db.commit()
+          outcome=to, detail={"from": prev, "reason": reason})
 
 
 def check_can_decide(req: Request, user: User) -> None:

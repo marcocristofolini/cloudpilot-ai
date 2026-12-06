@@ -1,6 +1,7 @@
 """Request orchestration: interpret -> catalog -> render -> validate -> policies -> FinOps -> state."""
 
 import json
+import logging
 from collections.abc import Callable
 from typing import Any
 
@@ -15,6 +16,8 @@ from app.models import Application, Request, Team, User
 from app.observability import APPROVALS, COST_ESTIMATE, tracer
 from app.policy import PolicyEngineError
 from app.safety import redact
+
+log = logging.getLogger(__name__)
 
 
 def committed_usd(db: Session, team_id: str) -> float:
@@ -90,6 +93,10 @@ def submit(db: Session, user: User, team: Team, app: Application, *, text: str, 
             return reject(f"policy engine unavailable, failing closed: {e}")
         except reviewer.PlanError as e:
             return reject(str(e))
+        except Exception:
+            log.exception("unexpected error while processing request %s", req.id)
+            db.rollback()  # the session may be mid-failure; the transition below needs a clean one
+            return reject("internal error while validating the request")
     review = out["review"]
     req.module_id, req.module_version = out["spec"].id, out["spec"].version
     req.params, req.files, req.plan = out["params"], out["files"], out["plan"]

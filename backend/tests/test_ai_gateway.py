@@ -273,3 +273,14 @@ def test_bedrock_throttling_is_transient_other_errors_are_not():
 
 def test_get_gateway_is_a_singleton():
     assert ai_gateway.get_gateway() is ai_gateway.get_gateway()
+
+
+def test_unexpected_provider_crash_is_not_recorded_as_success(db, payments):
+    class Crash:
+        def complete(self, req):
+            raise KeyError("output")
+
+    with pytest.raises(GatewayError) as e:
+        interpret(gw(Crash()), db, payments)
+    assert e.value.code == "provider_unavailable"
+    assert usage(db)[-1].outcome == "failed:provider_unavailable"

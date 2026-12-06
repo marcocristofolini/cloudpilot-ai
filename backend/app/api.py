@@ -56,8 +56,9 @@ def serialize(db: Session, r: Request, detail: bool = True) -> dict[str, Any]:
     return out
 
 
-def own_request(db: Session, user: User, request_id: str) -> Request:
-    r = db.get(Request, request_id)
+def own_request(db: Session, user: User, request_id: str, *, lock: bool = False) -> Request:
+    # lock=True takes a row lock (FOR UPDATE; no-op on SQLite) so concurrent decisions are serialized.
+    r = db.scalar(select(Request).where(Request.id == request_id).with_for_update()) if lock else db.get(Request, request_id)
     if r is None or r.team_id != user.team_id:  # same answer for missing and foreign: no existence leak
         raise HTTPException(404, "request not found")
     return r
@@ -110,7 +111,7 @@ def get_request(request_id: str, user: User = Depends(current_user), db: Session
 
 
 def _decide(request_id: str, body: Decision, approve: bool, user: User, db: Session) -> dict[str, Any]:
-    req = own_request(db, user, request_id)
+    req = own_request(db, user, request_id, lock=True)
     try:
         return serialize(db, pipeline.decide(db, req, user, approve=approve, comment=body.comment))
     except workflow.WorkflowError as e:

@@ -1,4 +1,5 @@
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -208,3 +209,37 @@ def test_transitions_are_persisted_with_all_fields(db, draft):
     workflow.transition(db, draft, "Validating", actor="alice", kind="human", reason="go", evidence={"k": "v"})
     t = db.scalars(select(Transition)).one()
     assert (t.from_state, t.to_state, t.actor, t.reason, t.evidence, t.at) == ("Draft", "Validating", "alice", "go", {"k": "v"}, t.at) and t.at
+
+
+def test_unexpected_error_rejects_the_request_instead_of_leaving_it_in_validating(client, submit, monkeypatch):
+    from app import pipeline
+
+    def boom(*a, **k):
+        raise RuntimeError("renderer bug")
+
+    monkeypatch.setattr(pipeline, "preview", boom)
+    b = submit("alice", SQS_TEXT).json()
+    assert b["state"] == "Rejected" and "internal error" in b["reason"]
+
+
+@pytest.mark.skipif(not os.getenv("TEST_DATABASE_URL", "").startswith("postgresql"), reason="needs real row locks (PostgreSQL)")
+def test_approval_waits_for_the_row_lock_and_rechecks_state(client, submit, db, payments):
+    """Deterministic race: another session holds the request row; the approval must block, then see the new state."""
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+
+    from sqlalchemy import update
+
+    from app.db import SessionLocal
+
+    make_approval_needed(db, payments)
+    rid = submit("alice", SQS_TEXT).json()["id"]
+    with SessionLocal() as other, ThreadPoolExecutor(1) as pool:
+        other.execute(select(Request).where(Request.id == rid).with_for_update()).all()  # hold the lock
+        fut = pool.submit(client.post, f"/api/requests/{rid}/approve", json={}, headers=auth("bob"))
+        time.sleep(0.5)
+        assert not fut.done()  # blocked behind the lock instead of acting on stale state
+        other.execute(update(Request).where(Request.id == rid).values(state="Rejected"))
+        other.commit()
+        assert fut.result(timeout=10).status_code == 409  # re-read after the lock: no longer Awaiting Approval
+    assert [t["to"] for t in client.get(f"/api/requests/{rid}", headers=auth("bob")).json()["transitions"]].count("Approved") == 0
