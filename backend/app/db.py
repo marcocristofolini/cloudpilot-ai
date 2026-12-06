@@ -13,10 +13,12 @@ class Base(DeclarativeBase):
 
 def make_engine(url: str) -> Engine:
     if url.startswith("sqlite"):
-        # In-memory SQLite (tests) needs one shared connection across threads.
-        return create_engine(
-            url, connect_args={"check_same_thread": False}, poolclass=StaticPool
-        )
+        args = {"check_same_thread": False}
+        if url in ("sqlite://", "sqlite:///:memory:"):
+            # In-memory SQLite (tests) needs one shared connection across threads.
+            return create_engine(url, connect_args=args, poolclass=StaticPool)
+        # A file database gets a normal pool: one shared connection breaks under concurrent requests.
+        return create_engine(url, connect_args=args)
     return create_engine(url, pool_pre_ping=True)
 
 
