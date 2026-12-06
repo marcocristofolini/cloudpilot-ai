@@ -1,0 +1,9 @@
+title = "cloudpilot-ai gitleaks config"
+
+[extend]
+useDefault = true
+
+# Only this exact, deliberately fake value is allowed: tests feed it to the secret-redaction code.
+[[allowlists]]
+description = "Fake AWS access key id used to test redaction"
+regexes = ['''AKIA[A]BCDEFGHIJKLMNOP''']

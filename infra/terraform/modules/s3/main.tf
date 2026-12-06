@@ -1,4 +1,8 @@
 resource "aws_s3_bucket" "this" {
+  # checkov:skip=CKV_AWS_18: access logging needs a central log bucket that the MVP does not define
+  # checkov:skip=CKV_AWS_144: cross-region replication is a per-workload DR/cost decision, not a default
+  # checkov:skip=CKV_AWS_145: SSE-S3 (default) or the AWS-managed KMS key; customer-managed keys are a future option
+  # checkov:skip=CKV2_AWS_62: event notifications are workload specific
   bucket = var.name
   tags   = var.tags
 }
@@ -19,6 +23,7 @@ resource "aws_s3_bucket_public_access_block" "this" {
   restrict_public_buckets = true
 }
 
+# trivy:ignore:AWS-0132 SSE-S3 or the AWS-managed KMS key is the supported default; customer-managed keys are a future option
 resource "aws_s3_bucket_server_side_encryption_configuration" "this" {
   bucket = aws_s3_bucket.this.id
 

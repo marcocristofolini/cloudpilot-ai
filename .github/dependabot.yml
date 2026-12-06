@@ -1,0 +1,33 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: weekly}
+    groups:
+      actions: {patterns: ["*"]}
+  - package-ecosystem: uv
+    directory: /backend
+    schedule: {interval: weekly}
+    groups:
+      python: {patterns: ["*"]}
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule: {interval: weekly}
+    groups:
+      npm-minor-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: docker
+    directories: [/backend, /frontend]
+    schedule: {interval: weekly}
+    groups:
+      docker: {patterns: ["*"]}
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule: {interval: weekly}
+    groups:
+      compose: {patterns: ["*"]}
+  - package-ecosystem: terraform
+    directories: [/infra/terraform/modules/s3, /infra/terraform/modules/sqs]
+    schedule: {interval: weekly}
+    groups:
+      terraform: {patterns: ["*"]}
