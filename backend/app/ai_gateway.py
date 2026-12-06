@@ -6,6 +6,7 @@ The gateway never lets a model decide security outcomes; it only returns text.
 """
 
 import json
+import logging
 import threading
 import time
 from collections import defaultdict, deque
@@ -33,6 +34,8 @@ from app.providers import (
     estimate_tokens,
 )
 from app.safety import MAX_PROMPT_CHARS, looks_like_injection, redact
+
+log = logging.getLogger(__name__)
 
 READ_TOOLS = frozenset({
     "get_service_catalog", "get_terraform_modules", "validate_terraform",
@@ -64,9 +67,10 @@ AGENTS: dict[str, Agent] = {
 
 
 class GatewayError(Exception):
-    def __init__(self, code: str, message: str, status: int = 422) -> None:
-        super().__init__(message)
+    def __init__(self, code: str, message: str, status: int = 422, detail: str | None = None) -> None:
+        super().__init__(message)  # safe to show to the caller
         self.code, self.status = code, status
+        self.detail = detail  # internal only: stored in ai_usage.error and logs, never returned by the API
 
 
 class Intent(BaseModel):
@@ -165,7 +169,8 @@ class Gateway:
                 except Exception as e:  # noqa: BLE001 - ProviderUnavailable or any unexpected provider crash
                     last = e
                     break
-        raise GatewayError("provider_unavailable", f"all allowed models failed: {last}", 503)
+        raise GatewayError("provider_unavailable", "the AI provider failed to answer", 503,
+                           detail=f"{type(last).__name__}: {last}")
 
     # -- entry point -----------------------------------------------------------------------
     def call(self, db: Session, *, user: str, team: Team, agent_name: str, operation: str,
@@ -214,7 +219,10 @@ class Gateway:
                 return GatewayResult(resp.text, model, usage.provider, resp.input_tokens,
                                      resp.output_tokens, resp.estimated, cost)
         except GatewayError as e:
-            usage.outcome, usage.error = f"blocked:{e.code}" if e.status != 503 else f"failed:{e.code}", str(e)
+            usage.outcome = f"blocked:{e.code}" if e.status != 503 else f"failed:{e.code}"
+            usage.error = e.detail or str(e)
+            if e.detail:
+                log.warning("ai gateway %s failed: %s", agent_name, e.detail)
             raise
         finally:
             usage.latency_ms = int((time.monotonic() - started) * 1000)

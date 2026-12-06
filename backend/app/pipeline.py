@@ -94,9 +94,13 @@ def submit(db: Session, user: User, team: Team, app: Application, *, text: str, 
         except reviewer.PlanError as e:
             return reject(str(e))
         except Exception:
-            log.exception("unexpected error while processing request %s", req.id)
-            db.rollback()  # the session may be mid-failure; the transition below needs a clean one
-            return reject("internal error while validating the request")
+            request_id = req.id
+            log.exception("unexpected error while processing request %s", request_id)
+            db.rollback()  # discard the half-finished transaction
+            db.refresh(req)  # if the database is down this raises: we must not claim a rejection we could not persist
+            if req.state == "Validating":
+                return reject("internal error while validating")  # generic: no exception text reaches the user
+            return req
     review = out["review"]
     req.module_id, req.module_version = out["spec"].id, out["spec"].version
     req.params, req.files, req.plan = out["params"], out["files"], out["plan"]

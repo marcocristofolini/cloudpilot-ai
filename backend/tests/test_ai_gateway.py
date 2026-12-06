@@ -275,12 +275,30 @@ def test_get_gateway_is_a_singleton():
     assert ai_gateway.get_gateway() is ai_gateway.get_gateway()
 
 
-def test_unexpected_provider_crash_is_not_recorded_as_success(db, payments):
+def test_unexpected_provider_crash_is_a_controlled_failure_not_a_success(db, payments, caplog):
+    from prometheus_client import REGISTRY
+
     class Crash:
         def complete(self, req):
             raise KeyError("output")
 
+    labels = {"agent": "intent-interpreter", "model": "-", "outcome": "ok"}
+    ok_before = REGISTRY.get_sample_value("cp_ai_calls_total", labels) or 0
     with pytest.raises(GatewayError) as e:
         interpret(gw(Crash()), db, payments)
-    assert e.value.code == "provider_unavailable"
-    assert usage(db)[-1].outcome == "failed:provider_unavailable"
+    assert (e.value.code, e.value.status) == ("provider_unavailable", 503)
+    assert "output" not in str(e.value)  # provider internals never reach the caller
+    row = usage(db)[-1]
+    assert row.outcome == "failed:provider_unavailable" and row.outcome != "ok"
+    assert "KeyError" in row.error and (row.input_tokens, row.output_tokens) == (0, 0)  # recorded internally, no tokens
+    assert (REGISTRY.get_sample_value("cp_ai_calls_total", labels) or 0) == ok_before  # no success counted
+    assert db.scalar(select(AuditLog).where(AuditLog.action == "ai.interpret")).outcome == "failed:provider_unavailable"
+    assert any("KeyError" in r.getMessage() for r in caplog.records)
+
+
+def test_unexpected_exception_outside_the_provider_is_never_logged_as_ok(db, payments, monkeypatch):
+    g = gw()
+    monkeypatch.setattr(g, "_check_limits", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("boom")))
+    with pytest.raises(RuntimeError):
+        interpret(g, db, payments)
+    assert usage(db)[-1].outcome == "failed:unexpected"
