@@ -1,0 +1,46 @@
+[project]
+name = "cloudpilot-backend"
+version = "0.1.0"
+description = "CloudPilot AI platform API"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi",
+  "uvicorn[standard]",
+  "pydantic",
+  "sqlalchemy",
+  "psycopg[binary]",
+  "httpx",
+  "pyjwt[crypto]",
+  "mcp",
+  "prometheus-client",
+  "opentelemetry-api",
+  "opentelemetry-sdk",
+  "opentelemetry-instrumentation-fastapi",
+  "opentelemetry-exporter-otlp-proto-http",
+]
+
+[project.optional-dependencies]
+bedrock = ["boto3"]
+
+[dependency-groups]
+dev = ["pytest", "ruff", "mypy", "pip-audit"]
+
+[tool.ruff]
+line-length = 120
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+ignore = ["E501"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Header"]
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106", "S603", "S607"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.mypy]
+strict = true
+plugins = ["pydantic.mypy"]
+ignore_missing_imports = true
