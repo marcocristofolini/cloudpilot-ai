@@ -26,6 +26,8 @@ from app.config import get_settings
 from app.models import AIUsage, Team
 from app.observability import AI_CALLS, AI_LATENCY, AI_TOKENS, tracer
 from app.providers import (
+    BEDROCK_CONNECT_TIMEOUT_S,
+    BEDROCK_READ_TIMEOUT_S,
     BedrockProvider,
     LLMRequest,
     LocalProvider,
@@ -92,9 +94,15 @@ class GatewayResult:
     cost_usd: float | None
 
 
+# Python cannot cancel a thread that is already running, so a gateway timeout only stops *waiting*: the worker
+# thread stays busy until the provider's own network timeout fires. Keep this above that limit (+ a small
+# margin) so a slow call frees its thread by itself instead of piling up behind the semaphore.
+DEFAULT_TIMEOUT_S = BEDROCK_CONNECT_TIMEOUT_S + BEDROCK_READ_TIMEOUT_S + 5
+
+
 class Gateway:
     def __init__(self, providers: dict[str, Any] | None = None, *, max_concurrent: int = 4,
-                 timeout_s: float = 20.0, max_retries: int = 1) -> None:
+                 timeout_s: float = DEFAULT_TIMEOUT_S, max_retries: int = 1) -> None:
         s = get_settings()
         self.providers = providers or {"local": LocalProvider()}
         if providers is None and s.bedrock_enabled:
@@ -185,7 +193,9 @@ class Gateway:
                 span.set_attribute("agent", agent_name)
                 if agent is None or operation not in agent.operations:
                     raise GatewayError("agent_not_authorized", f"agent {agent_name!r} may not perform {operation!r}", 403)
-                if len(untrusted) > MAX_PROMPT_CHARS:
+                # The character cap protects against oversized *user* text. `explain` sends server-built
+                # evidence, which is bounded by the agent's token limit instead (checked below).
+                if operation == "interpret" and len(untrusted) > MAX_PROMPT_CHARS:
                     raise GatewayError("prompt_too_large", f"input exceeds {MAX_PROMPT_CHARS} characters")
                 if operation == "interpret" and looks_like_injection(untrusted):
                     raise GatewayError("prompt_injection_suspected", "input looks like an attempt to override instructions")

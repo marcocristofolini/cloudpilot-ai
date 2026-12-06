@@ -44,7 +44,6 @@ export interface Review {
   cost: Cost;
   explanation: string;
   explained_by: string;
-  recommendations: Cost["recommendations"];
   unavailable: string[];
 }
 

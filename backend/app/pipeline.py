@@ -5,7 +5,7 @@ import logging
 from collections.abc import Callable
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app import catalog, github, reviewer, terraform, workflow
@@ -21,9 +21,14 @@ log = logging.getLogger(__name__)
 
 
 def committed_usd(db: Session, team_id: str) -> float:
-    """Monthly run-rate already committed by Completed requests of the team (demo estimates)."""
-    rows = db.scalars(select(Request).where(Request.team_id == team_id, Request.state == "Completed")).all()
-    return round(sum((r.finops or {}).get("monthly_increase_usd") or 0.0 for r in rows), 2)
+    """Monthly run-rate already committed by Completed requests of the team (demo estimates).
+
+    Summed in SQL (JSON key -> float). Requests with no estimate, or a null one, add nothing.
+    shortcut: not atomic with later approvals; concurrent submissions can both fit the same remaining budget
+    (see docs/finops.md). A hard cap needs an atomic reservation, which the MVP does not have."""
+    total = db.scalar(select(func.coalesce(func.sum(Request.finops["monthly_increase_usd"].as_float()), 0.0))
+                      .where(Request.team_id == team_id, Request.state == "Completed"))
+    return round(total or 0.0, 2)
 
 
 def list_fixtures() -> list[str]:

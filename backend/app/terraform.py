@@ -64,6 +64,8 @@ def validate(files: dict[str, str], spec: ModuleSpec) -> dict[str, Any]:
     s = get_settings()
     if not s.terraform_validate:
         return {"status": "skipped", "reason": "TERRAFORM_VALIDATE is not enabled in this environment"}
+    # shortcut: `terraform init` runs in a fresh temp dir on every call and re-downloads the AWS provider
+    # (slow, needs network). Fine for an opt-in check; add a shared TF_PLUGIN_CACHE_DIR if it becomes routine.
     with tracer.start_as_current_span("terraform.validate"), tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         (root / "modules").mkdir()

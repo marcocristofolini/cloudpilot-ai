@@ -132,8 +132,7 @@ def analyze(
         "source": source, "source_description": SOURCES[source], "status": status,
         "risk": risk_level(findings, summary), **summary, **pol,
         "approvals_required": approvals_required, "cost": est, "explanation": explanation,
-        "explained_by": explained_by, "recommendations": est["recommendations"],
-        "unavailable": unavailable,
+        "explained_by": explained_by, "unavailable": unavailable,
     }
 
 

@@ -1,4 +1,6 @@
 import dataclasses
+import json
+import pathlib
 import threading
 import time
 
@@ -302,3 +304,52 @@ def test_unexpected_exception_outside_the_provider_is_never_logged_as_ok(db, pay
     with pytest.raises(RuntimeError):
         interpret(g, db, payments)
     assert usage(db)[-1].outcome == "failed:unexpected"
+
+
+def test_default_gateway_timeout_outlasts_the_provider_network_timeouts():
+    from app.providers import BEDROCK_CONNECT_TIMEOUT_S, BEDROCK_READ_TIMEOUT_S
+
+    # a gateway timeout below the provider's own would free the slot while the thread is still blocked
+    assert Gateway(providers={"local": Fake()}).timeout_s > BEDROCK_CONNECT_TIMEOUT_S + BEDROCK_READ_TIMEOUT_S
+
+
+def big_evidence():
+    return {"findings": [{"code": f"CP-X-{i:03}", "resource": f"aws_s3_bucket.b{i}", "message": "x" * 80} for i in range(40)]}
+
+
+def test_explain_is_not_blocked_by_the_user_text_character_cap(db, payments):
+    f = Fake(text="Two buckets changed.")
+    evidence = big_evidence()
+    assert len(json.dumps(evidence)) > 4000
+    out = gw(f).explain(db, user="alice", team=payments, evidence=evidence)
+    assert out == "Two buckets changed." and len(f.requests) == 1  # the provider was actually called
+    assert usage(db)[-1].outcome == "ok"
+
+
+def test_explain_still_enforces_the_token_limit_and_other_controls(db, payments):
+    huge = {"blob": "y" * 40_000}  # ~10k tokens > plan-explainer limit of 4000
+    with pytest.raises(GatewayError) as e:
+        gw().explain(db, user="alice", team=payments, evidence=huge)
+    assert e.value.code == "request_token_limit"
+    with pytest.raises(GatewayError) as e:  # agent authorization still applies
+        gw().call(db, user="alice", team=payments, agent_name="plan-explainer", operation="interpret",
+                  system="s", untrusted="t")
+    assert e.value.code == "agent_not_authorized"
+
+
+def test_interpret_keeps_the_user_text_cap(db, payments):
+    with pytest.raises(GatewayError) as e:
+        interpret(gw(), db, payments, text="a" * 5000)
+    assert e.value.code == "prompt_too_large"
+
+
+def test_failed_explain_falls_back_to_the_deterministic_template(payments):
+    from app import reviewer
+
+    def boom(evidence):
+        raise GatewayError("provider_unavailable", "down", 503)
+
+    fixture = pathlib.Path(__file__).parents[2] / "examples/terraform-plans"
+    plan = json.loads(sorted(fixture.glob("*.json"))[0].read_text())
+    out = reviewer.analyze(plan, source="fixture", team=payments, committed_usd=0, explain=boom)
+    assert out["explained_by"] == "deterministic-template" and out["explanation"]

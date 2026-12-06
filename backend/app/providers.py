@@ -5,6 +5,10 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
+# Network limits of the Bedrock client. The gateway's timeout must stay above their sum (see ai_gateway).
+BEDROCK_CONNECT_TIMEOUT_S = 5
+BEDROCK_READ_TIMEOUT_S = 20
+
 
 @dataclass
 class LLMRequest:
@@ -98,7 +102,8 @@ class BedrockProvider:
                 raise ProviderUnavailable("boto3 is not installed (install the 'bedrock' extra)") from e
             self._client = boto3.client(
                 "bedrock-runtime", region_name=self.region,
-                config=Config(read_timeout=20, connect_timeout=5, retries={"max_attempts": 1}))
+                config=Config(read_timeout=BEDROCK_READ_TIMEOUT_S, connect_timeout=BEDROCK_CONNECT_TIMEOUT_S,
+                              retries={"max_attempts": 1}))
         return self._client
 
     def complete(self, req: LLMRequest) -> LLMResponse:

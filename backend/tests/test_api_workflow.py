@@ -302,3 +302,20 @@ def test_approve_and_reject_race_has_a_single_outcome(db, payments, submit):
         with pytest.raises(workflow.WorkflowError):
             pipeline.decide(b, rb, bob_b, approve=True, comment="yes")
     assert db.get(Request, rid).state == "Rejected"
+
+
+def test_demo_users_listed_in_demo_mode(client):
+    r = client.get("/api/demo/users")
+    assert r.status_code == 200 and {"alice", "bob"} <= {u["username"] for u in r.json()}
+
+
+def test_demo_users_hidden_outside_demo_mode(client, monkeypatch):
+    from app.config import get_settings
+
+    monkeypatch.setenv("AUTH_MODE", "oidc")
+    get_settings.cache_clear()
+    try:
+        assert client.get("/api/demo/users").status_code == 404
+    finally:
+        monkeypatch.undo()
+        get_settings.cache_clear()

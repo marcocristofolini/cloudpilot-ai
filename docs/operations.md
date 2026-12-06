@@ -23,3 +23,16 @@ A small Grafana dashboard ships in `ops/grafana/dashboards` (profile `observabil
 
 ## Hardware
 Docker 24+ with Compose v2; ~4 GB RAM and 2 CPUs free; ~3 GB disk for images (more with the observability profile). Running backend tests locally additionally needs `uv`; Terraform tests need `terraform` and network access to download the AWS provider.
+
+
+## `TERRAFORM_VALIDATE=true`
+
+Off by default. When enabled, every request runs `terraform fmt/init/validate` in a fresh temporary directory.
+`terraform init` re-downloads the AWS provider on each call (slow, needs network). Set a shared
+`TF_PLUGIN_CACHE_DIR` if you turn this on routinely; the app does not manage a cache.
+
+## AI Gateway timeouts
+
+The gateway's timeout (`DEFAULT_TIMEOUT_S`, 30 s) is deliberately larger than the Bedrock client's connect + read
+timeouts (5 s + 20 s). Python cannot cancel a running thread, so the provider's own network timeout is what ends a hung
+call; the gateway timeout only stops waiting. A test keeps the relationship intact.

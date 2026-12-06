@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app import catalog, pipeline, reviewer, workflow
 from app.audit import audit
 from app.auth import current_user, team_of
+from app.config import get_settings
 from app.db import get_db
 from app.models import AIUsage, Application, AuditLog, Request, Transition, User
 from app.policy import PolicyEngineError
@@ -66,6 +67,8 @@ def own_request(db: Session, user: User, request_id: str) -> Request:
 @router.get("/demo/users")
 def demo_users(db: Session = Depends(get_db)) -> list[dict[str, str]]:
     """Lists demo identities so the UI can switch between them. Demo mode only."""
+    if get_settings().auth_mode != "demo":
+        raise HTTPException(404, "not found")
     return [{"username": u.username, "display_name": u.display_name, "role": u.role}
             for u in db.scalars(select(User).order_by(User.username))]
 

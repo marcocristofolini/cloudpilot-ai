@@ -33,7 +33,6 @@ const review = (over: Partial<Review> = {}): Review => ({
   cost,
   explanation: "The plan is BLOCKED by 1 policy violation.",
   explained_by: "deterministic-template",
-  recommendations: [],
   unavailable: ["live AWS state was not inspected"],
   ...over,
 });

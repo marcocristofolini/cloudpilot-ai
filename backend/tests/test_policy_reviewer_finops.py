@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from app import finops, policy, reviewer
@@ -134,3 +136,92 @@ def test_incomplete_estimate_requires_review(payments):
                                   "change": {"actions": ["create"], "before": None, "after": {}}}]}
     r3 = reviewer.analyze(plan, source="user-supplied-plan", team=payments, committed_usd=0)
     assert "CP-COST-004" in {a["code"] for a in r3["approvals"]} and r3["status"] == "needs_approval"
+
+
+# --- committed_usd: SQL aggregation ---------------------------------------------------------------------
+def _req(db, team, user, app, *, state="Completed", finops="missing", team_id=None):
+    from app.models import Request
+
+    r = Request(team_id=team_id or team.id, application_id=app.id, requester_id=user.id, environment="dev",
+                region="us-east-1", text="t", state=state, finops=None if finops == "missing" else finops)
+    db.add(r)
+    db.commit()
+
+
+@pytest.fixture
+def seeded(db, payments):
+    from sqlalchemy import select
+
+    from app.models import Application, User
+
+    app_ = db.scalars(select(Application).where(Application.team_id == payments.id)).first()
+    user = db.scalars(select(User).where(User.team_id == payments.id)).first()
+    return payments, user, app_
+
+
+def test_committed_usd_is_zero_without_completed_requests(db, seeded):
+    from app import pipeline
+
+    team, user, app_ = seeded
+    assert pipeline.committed_usd(db, team.id) == 0.0
+    _req(db, team, user, app_, state="Awaiting Approval", finops={"monthly_increase_usd": 50.0})
+    assert pipeline.committed_usd(db, team.id) == 0.0  # only Completed counts
+
+
+def test_committed_usd_sums_completed_requests_of_the_team_only(db, seeded):
+    from sqlalchemy import select
+
+    from app import pipeline
+    from app.models import Team
+
+    team, user, app_ = seeded
+    other = db.scalars(select(Team).where(Team.id != team.id)).first()
+    _req(db, team, user, app_, finops={"monthly_increase_usd": 10.25})
+    assert pipeline.committed_usd(db, team.id) == 10.25
+    _req(db, team, user, app_, finops={"monthly_increase_usd": 4.5})
+    _req(db, other, user, app_, finops={"monthly_increase_usd": 999.0}, team_id=other.id)  # another team's money
+    assert pipeline.committed_usd(db, team.id) == 14.75
+
+
+def test_committed_usd_ignores_missing_or_null_estimates(db, seeded):
+    from app import pipeline
+
+    team, user, app_ = seeded
+    _req(db, team, user, app_, finops="missing")  # no finops column at all
+    _req(db, team, user, app_, finops={})  # key absent
+    _req(db, team, user, app_, finops={"monthly_increase_usd": None})  # unpriced, never counted as 0 spend
+    _req(db, team, user, app_, finops={"monthly_increase_usd": 3.0})
+    assert pipeline.committed_usd(db, team.id) == 3.0
+
+
+def test_committed_usd_rounds_to_cents(db, seeded):
+    from app import pipeline
+
+    team, user, app_ = seeded
+    for v in (0.1, 0.2, 0.004):
+        _req(db, team, user, app_, finops={"monthly_increase_usd": v})
+    assert pipeline.committed_usd(db, team.id) == 0.3
+
+
+
+# --- critical resource types: Python and Rego must agree -------------------------------------------------
+def _rego_critical_types() -> set[str]:
+    import re
+
+    src = (Path(__file__).parents[2] / "policies/rego/main.rego").read_text()
+    body = re.search(r"^critical_types := \{(.*?)\}", src, re.S | re.M).group(1)
+    return set(re.findall(r'"([a-z0-9_]+)"', body))
+
+
+def test_python_and_rego_critical_types_are_identical():
+    assert reviewer.CRITICAL_TYPES == _rego_critical_types()  # edit both lists together or this fails
+
+
+@pytest.mark.parametrize("rtype", sorted(reviewer.CRITICAL_TYPES))
+def test_every_critical_type_needs_approval_when_deleted_and_is_flagged_critical(rtype, payments):
+    plan = {"format_version": "1.2", "resource_changes": [{
+        "address": f"{rtype}.x", "type": rtype, "name": "x",
+        "change": {"actions": ["delete"], "before": {"tags": {}}, "after": None}}]}
+    r = reviewer.analyze(plan, source="fixture", team=payments, committed_usd=0)
+    assert any(c["critical"] for c in r["changes"])  # the Python badge
+    assert "CP-DEL-001" in {f["code"] for f in r["approvals"]}  # the Rego rule
