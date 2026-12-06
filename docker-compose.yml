@@ -2,7 +2,7 @@ name: cloudpilot-ai
 
 services:
   postgres:
-    image: postgres:16.16-alpine
+    image: postgres:19.0-alpine
     environment:
       POSTGRES_DB: cloudpilot
       POSTGRES_USER: cloudpilot
@@ -63,7 +63,7 @@ services:
 
   grafana:
     profiles: [observability]
-    image: grafana/grafana:12.4.16
+    image: grafana/grafana:13.3.2
     environment:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-change-me-local-only}
       GF_USERS_ALLOW_SIGN_UP: "false"
