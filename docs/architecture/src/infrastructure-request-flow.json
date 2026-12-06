@@ -1,0 +1,243 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Infrastructure request flow",
+    "output": "docs/architecture/infrastructure-request-flow.html",
+    "quality_profile": "showcase",
+    "locale": "en",
+    "legend": {
+      "mode": "hidden"
+    }
+  },
+  "lanes": [
+    {
+      "id": "user",
+      "label": "Developer"
+    },
+    {
+      "id": "app",
+      "label": "Portal + API"
+    },
+    {
+      "id": "ctl",
+      "label": "Controls"
+    },
+    {
+      "id": "out",
+      "label": "Outcome",
+      "variant": "exception"
+    }
+  ],
+  "mainPath": [
+    "dev",
+    "submit",
+    "interp",
+    "catalog",
+    "tf",
+    "pol",
+    "cost",
+    "appr",
+    "done"
+  ],
+  "nodes": [
+    {
+      "id": "dev",
+      "lane": "user",
+      "col": 0,
+      "type": "external",
+      "label": "Developer",
+      "sublabel": "describes need",
+      "width": 132
+    },
+    {
+      "id": "submit",
+      "lane": "app",
+      "col": 0,
+      "type": "frontend",
+      "label": "Portal → API",
+      "sublabel": "Draft → Validating",
+      "width": 132
+    },
+    {
+      "id": "interp",
+      "lane": "app",
+      "col": 1,
+      "type": "backend",
+      "label": "AI Gateway",
+      "sublabel": "interpret intent",
+      "tag": "local or Bedrock",
+      "width": 132
+    },
+    {
+      "id": "catalog",
+      "lane": "ctl",
+      "col": 1,
+      "type": "security",
+      "label": "Catalog allowlist",
+      "sublabel": "forbid extra params",
+      "width": 132
+    },
+    {
+      "id": "tf",
+      "lane": "app",
+      "col": 2,
+      "type": "backend",
+      "label": "Terraform engine",
+      "sublabel": "render + preview plan",
+      "width": 132
+    },
+    {
+      "id": "pol",
+      "lane": "ctl",
+      "col": 2,
+      "type": "security",
+      "label": "Policy engine",
+      "sublabel": "Rego via opa eval",
+      "tag": "fails closed",
+      "width": 132
+    },
+    {
+      "id": "cost",
+      "lane": "app",
+      "col": 3,
+      "type": "backend",
+      "label": "FinOps",
+      "sublabel": "demo estimate",
+      "width": 132
+    },
+    {
+      "id": "appr",
+      "lane": "ctl",
+      "col": 3,
+      "type": "security",
+      "label": "Human approval",
+      "sublabel": "same team, not requester",
+      "width": 132
+    },
+    {
+      "id": "done",
+      "lane": "out",
+      "col": 4,
+      "type": "backend",
+      "label": "Completed + PR",
+      "sublabel": "never deployed",
+      "width": 132
+    },
+    {
+      "id": "rej",
+      "lane": "out",
+      "col": 2,
+      "type": "security",
+      "label": "Rejected",
+      "sublabel": "reason + audit",
+      "width": 132
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "dev",
+      "to": "submit",
+      "variant": "default"
+    },
+    {
+      "id": "e2",
+      "from": "submit",
+      "to": "interp",
+      "label": "redacted text",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e3",
+      "from": "interp",
+      "to": "catalog",
+      "label": "module + params",
+      "variant": "default"
+    },
+    {
+      "id": "e4",
+      "from": "catalog",
+      "to": "tf",
+      "variant": "default"
+    },
+    {
+      "id": "e5",
+      "from": "tf",
+      "to": "pol",
+      "label": "plan JSON",
+      "variant": "security"
+    },
+    {
+      "id": "e6",
+      "from": "pol",
+      "to": "cost",
+      "label": "clean or warn",
+      "variant": "default"
+    },
+    {
+      "id": "e7",
+      "from": "cost",
+      "to": "appr",
+      "label": "needs approval",
+      "variant": "security"
+    },
+    {
+      "id": "e8",
+      "from": "appr",
+      "to": "done",
+      "label": "approved",
+      "variant": "emphasis"
+    },
+    {
+      "id": "x1",
+      "from": "catalog",
+      "to": "rej",
+      "label": "no module",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "id": "x2",
+      "from": "pol",
+      "to": "rej",
+      "label": "deny / engine error",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "id": "x3",
+      "from": "appr",
+      "to": "rej",
+      "label": "rejected",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "id": "x4",
+      "from": "cost",
+      "to": "done",
+      "label": "clean review: auto-approved",
+      "variant": "dashed",
+      "role": "branch"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Fallback and failure",
+      "items": [
+        "Gateway falls back along the allowed model chain; every failure rejects with a reason",
+        "Any unexpected error rejects the request, never leaves it in Validating"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Who can approve",
+      "items": [
+        "Only a human approver of the same team (not the requester), or the policy engine on a clean review",
+        "PR creation requires credentials; without them the result is 'unavailable'"
+      ]
+    }
+  ]
+}

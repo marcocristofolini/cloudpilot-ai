@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "8a20f83e-a7ef-496a-a222-ee9cbccf5d6c",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/home/marco/projects/cloudpilot-ai/docs/architecture/src/mcp-architecture.json",
+  "output": "/home/marco/projects/cloudpilot-ai/docs/architecture/mcp-architecture.html",
+  "specification": {
+    "sha256": "d094b0e64509904fe977e31fdb0c51c63d08d8bdde5920dfc304b8c4ca79cb1c",
+    "bytes": 3461
+  },
+  "artifact": {
+    "sha256": "1ff6081bb1821537919000325482cc91de1d81b6c5638d4cdec8353b40c2f03f",
+    "bytes": 954141
+  }
+}

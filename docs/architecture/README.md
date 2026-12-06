@@ -1,0 +1,29 @@
+# Architecture diagrams
+
+Six interactive diagrams generated with [Archify](https://github.com/tt-a1i/archify) from the code in this repository. Editable sources are in `src/*.json`; the `.html` files are the rendered, standalone artifacts (they work offline).
+
+| Diagram | What it shows | Status shown |
+|---|---|---|
+| [system-architecture.html](system-architecture.html) | Portal, API, PostgreSQL, workflow, AI Gateway, providers, Terraform engine, policy engine, FinOps, MCP, GitHub, observability | **Implemented.** Bedrock and GitHub are tagged *optional, never run against the real service* |
+| [infrastructure-request-flow.html](infrastructure-request-flow.html) | Developer → portal/API → AI Gateway → catalog → Terraform → policy → FinOps → approval → PR, with rejection and auto-approval branches | Implemented |
+| [ai-gateway.html](ai-gateway.html) | Agent allowlist, input screening, redaction, limits, model routing, provider, error path, accounting and audit | Implemented (local provider; Bedrock path is stub-tested) |
+| [terraform-review.html](terraform-review.html) | Plan JSON → parse → policies → cost → risk → status → human approval | Implemented; no live AWS state, no real cloud plans |
+| [mcp-architecture.html](mcp-architecture.html) | MCP client, 10 tools, identity, agent allowlist, pipeline, audit | Implemented; stdio only, demo identity |
+| [aws-deployment-reference.html](aws-deployment-reference.html) | ECS Fargate, IAM, OIDC, Bedrock, Step Functions, PostgreSQL, S3, OpenTelemetry | **FUTURE REFERENCE. Not built, not provisioned.** Every node is tagged PLANNED |
+
+## Viewing
+Open any `.html` file in a browser (double-click or `file://`). GitHub shows HTML as source, so clone the repo or download the file. Use the toolbar for light/dark, Live/Still motion and export.
+
+## Honesty notes
+- The diagrams were derived by reading the modules under `backend/app/`. They were not produced by a static-analysis pass over the whole repository, so relationships are the ones documented in the sources, not an exhaustive dependency graph.
+- All six passed Archify's automated gates (schema, delivery, strict check, real-browser check). Only the system and AI Gateway diagrams were also inspected visually by the author; the others have not been individually reviewed.
+- The "Conftest" node is CI/local tooling that evaluates the same `policies/rego/main.rego`; it is not part of the runtime API.
+
+## Updating
+Edit the matching file in `src/`, then from the repository root (needs Node 20+ and Chrome/Chromium):
+
+```bash
+node <archify-skill-dir>/bin/archify.mjs finalize <architecture|workflow> \
+  docs/architecture/src/<name>.json docs/architecture/<name>.html --quality showcase --out-dir /tmp/archify-<name>
+```
+Use `workflow` for `infrastructure-request-flow`, `ai-gateway` and `terraform-review`; `architecture` for the other three. Update the diagrams whenever the module boundaries or flows in `backend/app/` change.

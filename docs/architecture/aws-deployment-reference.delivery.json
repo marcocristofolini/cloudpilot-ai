@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "393b4469-e647-4223-93eb-8daca2b0a5ca",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/home/marco/projects/cloudpilot-ai/docs/architecture/src/aws-deployment-reference.json",
+  "output": "/home/marco/projects/cloudpilot-ai/docs/architecture/aws-deployment-reference.html",
+  "specification": {
+    "sha256": "5917f728c1d361b9b4faa5052793b0a2757c7d6258233a08399f3db469c5b6fa",
+    "bytes": 3885
+  },
+  "artifact": {
+    "sha256": "1b1f0af272ab963d6193cbdad69d5fbdba2aeeea9aed4d6313c3b9a0d14bdc0a",
+    "bytes": 958155
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "7c7b6133-881b-4354-b820-9c2d5d377290",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "/home/marco/projects/cloudpilot-ai/docs/architecture/src/ai-gateway.json",
+  "output": "/home/marco/projects/cloudpilot-ai/docs/architecture/ai-gateway.html",
+  "specification": {
+    "sha256": "9fb57347ed6ed18614f151076914d0d56175c17ebed956431a821ef7217e26e2",
+    "bytes": 4334
+  },
+  "artifact": {
+    "sha256": "f87ae6c414336e8acbddbca843886f006aa31128bfbf8a17524f3fee468d138b",
+    "bytes": 945731
+  }
+}

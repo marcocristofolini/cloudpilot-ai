@@ -1,0 +1,261 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "layout": {
+    "mode": "auto"
+  },
+  "meta": {
+    "title": "CloudPilot AI — system architecture (implemented)",
+    "output": "docs/architecture/system-architecture.html",
+    "quality_profile": "showcase",
+    "locale": "en"
+  },
+  "components": [
+    {
+      "id": "dev",
+      "type": "external",
+      "label": "Developer / approver",
+      "sublabel": "demo identity"
+    },
+    {
+      "id": "portal",
+      "type": "frontend",
+      "label": "Developer Portal",
+      "sublabel": "React + nginx, pt-BR / en"
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "FastAPI",
+      "sublabel": "single process /api"
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "SQLite in tests"
+    },
+    {
+      "id": "wf",
+      "type": "backend",
+      "label": "Workflow engine",
+      "sublabel": "explicit state machine"
+    },
+    {
+      "id": "gw",
+      "type": "backend",
+      "label": "AI Gateway",
+      "sublabel": "agents, limits, audit"
+    },
+    {
+      "id": "local",
+      "type": "backend",
+      "label": "Local provider",
+      "sublabel": "deterministic, no network"
+    },
+    {
+      "id": "bedrock",
+      "type": "cloud",
+      "label": "Amazon Bedrock",
+      "sublabel": "Converse API",
+      "tag": "optional · stub-tested only"
+    },
+    {
+      "id": "tf",
+      "type": "backend",
+      "label": "Terraform engine",
+      "sublabel": "render + fmt/validate"
+    },
+    {
+      "id": "opa",
+      "type": "security",
+      "label": "Policy engine",
+      "sublabel": "opa eval, main.rego",
+      "tag": "fails closed"
+    },
+    {
+      "id": "conftest",
+      "type": "security",
+      "label": "Conftest",
+      "sublabel": "same main.rego",
+      "tag": "CI only"
+    },
+    {
+      "id": "fin",
+      "type": "backend",
+      "label": "FinOps",
+      "sublabel": "demo prices",
+      "tag": "demo-fixture"
+    },
+    {
+      "id": "mcp",
+      "type": "backend",
+      "label": "MCP server",
+      "sublabel": "10 tools, stdio"
+    },
+    {
+      "id": "gh",
+      "type": "external",
+      "label": "GitHub",
+      "sublabel": "App token, PR only",
+      "tag": "optional · mock-tested only"
+    },
+    {
+      "id": "otel",
+      "type": "messagebus",
+      "label": "OpenTelemetry",
+      "sublabel": "OTLP if endpoint set"
+    },
+    {
+      "id": "prom",
+      "type": "cloud",
+      "label": "Prometheus",
+      "sublabel": "scrapes /metrics"
+    },
+    {
+      "id": "graf",
+      "type": "frontend",
+      "label": "Grafana",
+      "sublabel": "provisioned dashboard"
+    }
+  ],
+  "connections": [
+    {
+      "id": "c1",
+      "from": "dev",
+      "to": "portal",
+      "label": "browser",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c2",
+      "from": "portal",
+      "to": "api",
+      "label": "/api (Bearer demo)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c3",
+      "from": "api",
+      "to": "db",
+      "label": "SQL"
+    },
+    {
+      "id": "c4",
+      "from": "api",
+      "to": "wf",
+      "label": "transitions"
+    },
+    {
+      "id": "c5",
+      "from": "api",
+      "to": "gw",
+      "label": "interpret / explain"
+    },
+    {
+      "id": "c6",
+      "from": "gw",
+      "to": "local",
+      "label": "default"
+    },
+    {
+      "id": "c7",
+      "from": "gw",
+      "to": "bedrock",
+      "label": "if configured",
+      "variant": "dashed"
+    },
+    {
+      "id": "c8",
+      "from": "api",
+      "to": "tf",
+      "label": "render"
+    },
+    {
+      "id": "c9",
+      "from": "api",
+      "to": "opa",
+      "label": "evaluate",
+      "variant": "security"
+    },
+    {
+      "id": "c10",
+      "from": "api",
+      "to": "fin",
+      "label": "estimate"
+    },
+    {
+      "id": "c11",
+      "from": "api",
+      "to": "gh",
+      "label": "open PR (approved only)",
+      "variant": "dashed"
+    },
+    {
+      "id": "c12",
+      "from": "mcp",
+      "to": "gw",
+      "label": "mcp-* agents"
+    },
+    {
+      "id": "c13",
+      "from": "mcp",
+      "to": "db",
+      "label": "SQL"
+    },
+    {
+      "id": "c14",
+      "from": "conftest",
+      "to": "opa",
+      "label": "shared rules",
+      "variant": "dashed"
+    },
+    {
+      "id": "c15",
+      "from": "api",
+      "to": "otel",
+      "label": "traces",
+      "variant": "dashed"
+    },
+    {
+      "id": "c16",
+      "from": "prom",
+      "to": "api",
+      "label": "scrape",
+      "variant": "dashed"
+    },
+    {
+      "id": "c17",
+      "from": "graf",
+      "to": "prom",
+      "label": "query",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Implemented and tested",
+      "items": [
+        "Portal, API, workflow, gateway, Terraform engine, policies, FinOps, MCP server",
+        "Backend and policy suites run in CI"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Optional, not verified against real services",
+      "items": [
+        "Amazon Bedrock: unit-tested with a stub client only",
+        "GitHub App PRs: unit-tested with a mock transport only"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Demo only",
+      "items": [
+        "Identity is Bearer demo:<user>, not production authentication",
+        "Prices are demo-fixture values; nothing is provisioned"
+      ]
+    }
+  ]
+}

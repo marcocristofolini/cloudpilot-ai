@@ -1,0 +1,218 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "AI Gateway \u2014 checks before and after every model call",
+    "output": "docs/architecture/ai-gateway.html",
+    "quality_profile": "showcase",
+    "locale": "en",
+    "legend": {
+      "mode": "hidden"
+    }
+  },
+  "lanes": [
+    {
+      "id": "in",
+      "label": "Caller"
+    },
+    {
+      "id": "pre",
+      "label": "Pre-call controls"
+    },
+    {
+      "id": "call",
+      "label": "Provider call"
+    },
+    {
+      "id": "post",
+      "label": "Always recorded"
+    }
+  ],
+  "mainPath": [
+    "caller",
+    "agent",
+    "screen",
+    "redact",
+    "limits",
+    "route",
+    "prov",
+    "ok"
+  ],
+  "nodes": [
+    {
+      "id": "caller",
+      "lane": "in",
+      "col": 0,
+      "type": "external",
+      "label": "Caller",
+      "sublabel": "pipeline / MCP agent",
+      "width": 150
+    },
+    {
+      "id": "agent",
+      "lane": "pre",
+      "col": 0,
+      "type": "security",
+      "label": "Agent allowlist",
+      "sublabel": "operation per agent",
+      "width": 150
+    },
+    {
+      "id": "screen",
+      "lane": "pre",
+      "col": 1,
+      "type": "security",
+      "label": "Input screening",
+      "sublabel": "size cap + injection",
+      "width": 150
+    },
+    {
+      "id": "redact",
+      "lane": "pre",
+      "col": 2,
+      "type": "security",
+      "label": "Redaction",
+      "sublabel": "secrets removed",
+      "width": 150
+    },
+    {
+      "id": "limits",
+      "lane": "pre",
+      "col": 3,
+      "type": "security",
+      "label": "Limits",
+      "sublabel": "rate, tokens, budget",
+      "width": 150
+    },
+    {
+      "id": "route",
+      "lane": "call",
+      "col": 3,
+      "type": "backend",
+      "label": "Model routing",
+      "sublabel": "allowlisted fallback chain",
+      "width": 150
+    },
+    {
+      "id": "prov",
+      "lane": "call",
+      "col": 4,
+      "type": "backend",
+      "label": "Provider",
+      "sublabel": "local | Bedrock",
+      "width": 150,
+      "tag": "timeout + retry"
+    },
+    {
+      "id": "fail",
+      "lane": "call",
+      "col": 5,
+      "type": "security",
+      "label": "Controlled error",
+      "sublabel": "blocked: / failed: code",
+      "width": 150
+    },
+    {
+      "id": "ok",
+      "lane": "post",
+      "col": 4,
+      "type": "backend",
+      "label": "Result",
+      "sublabel": "tokens; cost or NULL",
+      "width": 150
+    },
+    {
+      "id": "acct",
+      "lane": "post",
+      "col": 5,
+      "type": "database",
+      "label": "ai_usage + audit",
+      "sublabel": "default outcome: failed",
+      "width": 150
+    }
+  ],
+  "edges": [
+    {
+      "id": "g1",
+      "from": "caller",
+      "to": "agent",
+      "variant": "default"
+    },
+    {
+      "id": "g2",
+      "from": "agent",
+      "to": "screen",
+      "variant": "default"
+    },
+    {
+      "id": "g3",
+      "from": "screen",
+      "to": "redact",
+      "variant": "default"
+    },
+    {
+      "id": "g4",
+      "from": "redact",
+      "to": "limits",
+      "variant": "default"
+    },
+    {
+      "id": "g5",
+      "from": "limits",
+      "to": "route",
+      "variant": "default"
+    },
+    {
+      "id": "g6",
+      "from": "route",
+      "to": "prov",
+      "variant": "emphasis"
+    },
+    {
+      "id": "g7",
+      "from": "prov",
+      "to": "ok",
+      "label": "success",
+      "variant": "emphasis"
+    },
+    {
+      "id": "g8",
+      "from": "prov",
+      "to": "fail",
+      "label": "all models failed",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "id": "g9",
+      "from": "ok",
+      "to": "acct",
+      "variant": "dashed"
+    },
+    {
+      "id": "g10",
+      "from": "fail",
+      "to": "acct",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Timeouts",
+      "items": [
+        "Gateway timeout (30 s) is above Bedrock connect + read (5 + 20 s): Python cannot cancel a running thread",
+        "The provider's own network timeout ends a hung call"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Accounting",
+      "items": [
+        "Usage starts as failed:unexpected and becomes ok only after a processed response",
+        "Provider error text stays in logs and ai_usage, never in the API response",
+        "Unpriced models record cost NULL, not 0"
+      ]
+    }
+  ]
+}

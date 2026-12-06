@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "9f33fcd4-467f-4009-b45a-d7828c2fd5e9",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "/home/marco/projects/cloudpilot-ai/docs/architecture/src/terraform-review.json",
+  "output": "/home/marco/projects/cloudpilot-ai/docs/architecture/terraform-review.html",
+  "specification": {
+    "sha256": "0f7e878930a2bf56af0829a54a57e20e8b7817cd1f8ff5295b9bae9f44f46915",
+    "bytes": 3311
+  },
+  "artifact": {
+    "sha256": "be43af7398d1cf54cdec567dfa4e413be50d56b9f39567a471e2449299e7f559",
+    "bytes": 942936
+  }
+}
