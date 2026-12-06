@@ -1,0 +1,53 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.17.1",
+  "cloudpilot_fixture_note": "Hand-written fixture: production RDS resize (update in place).",
+  "resource_changes": [
+    {
+      "address": "aws_db_instance.ledger",
+      "type": "aws_db_instance",
+      "name": "ledger",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "update"
+        ],
+        "before": {
+          "instance_class": "db.t3.medium",
+          "allocated_storage": 100,
+          "storage_encrypted": true,
+          "tags": {
+            "team": "payments",
+            "application": "payments-api",
+            "environment": "prod",
+            "cost_center": "cc-100"
+          }
+        },
+        "after": {
+          "instance_class": "db.r5.xlarge",
+          "allocated_storage": 100,
+          "storage_encrypted": true,
+          "tags": {
+            "team": "payments",
+            "application": "payments-api",
+            "environment": "prod",
+            "cost_center": "cc-100"
+          }
+        },
+        "after_unknown": {}
+      }
+    }
+  ],
+  "configuration": {
+    "provider_config": {
+      "aws": {
+        "name": "aws",
+        "expressions": {
+          "region": {
+            "constant_value": "us-east-1"
+          }
+        }
+      }
+    }
+  }
+}

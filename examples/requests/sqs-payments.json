@@ -1,0 +1,6 @@
+{
+  "application": "payments-api",
+  "environment": "dev",
+  "region": "us-east-1",
+  "text": "Preciso de uma fila SQS para processamento de pagamentos, com DLQ, criptografia, retenção de 14 dias e alarmes para backlog elevado."
+}

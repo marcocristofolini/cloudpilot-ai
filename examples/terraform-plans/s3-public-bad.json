@@ -1,0 +1,63 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.17.1",
+  "cloudpilot_fixture_note": "Hand-written fixture: public bucket without encryption.",
+  "resource_changes": [
+    {
+      "address": "module.assets.aws_s3_bucket.this",
+      "type": "aws_s3_bucket",
+      "name": "this",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "bucket": "payments-assets",
+          "acl": "public-read",
+          "tags": {
+            "team": "payments",
+            "application": "payments-api",
+            "environment": "dev",
+            "cost_center": "cc-100"
+          }
+        },
+        "after_unknown": {}
+      },
+      "module_address": "module.assets"
+    },
+    {
+      "address": "module.assets.aws_s3_bucket_public_access_block.this",
+      "type": "aws_s3_bucket_public_access_block",
+      "name": "this",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "block_public_acls": false,
+          "block_public_policy": false,
+          "ignore_public_acls": false,
+          "restrict_public_buckets": false
+        },
+        "after_unknown": {}
+      },
+      "module_address": "module.assets"
+    }
+  ],
+  "configuration": {
+    "provider_config": {
+      "aws": {
+        "name": "aws",
+        "expressions": {
+          "region": {
+            "constant_value": "us-east-1"
+          }
+        }
+      }
+    }
+  }
+}

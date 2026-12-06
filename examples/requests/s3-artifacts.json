@@ -1,0 +1,6 @@
+{
+  "application": "payments-api",
+  "environment": "dev",
+  "region": "us-east-1",
+  "text": "I need an S3 bucket for build artifacts with versioning and expiration of objects after 365 days."
+}

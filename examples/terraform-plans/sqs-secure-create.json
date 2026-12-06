@@ -1,0 +1,93 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.17.1",
+  "cloudpilot_fixture_note": "Hand-written fixture: secure SQS creation. Not produced by a real terraform plan.",
+  "resource_changes": [
+    {
+      "address": "module.payments_queue.aws_sqs_queue.dlq",
+      "type": "aws_sqs_queue",
+      "name": "dlq",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "payments-queue-dlq",
+          "sqs_managed_sse_enabled": true,
+          "message_retention_seconds": 1209600,
+          "tags": {
+            "team": "payments",
+            "application": "payments-api",
+            "environment": "dev",
+            "cost_center": "cc-100"
+          }
+        },
+        "after_unknown": {}
+      },
+      "module_address": "module.payments_queue"
+    },
+    {
+      "address": "module.payments_queue.aws_sqs_queue.this",
+      "type": "aws_sqs_queue",
+      "name": "this",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "payments-queue",
+          "sqs_managed_sse_enabled": true,
+          "message_retention_seconds": 1209600,
+          "tags": {
+            "team": "payments",
+            "application": "payments-api",
+            "environment": "dev",
+            "cost_center": "cc-100"
+          }
+        },
+        "after_unknown": {}
+      },
+      "module_address": "module.payments_queue"
+    },
+    {
+      "address": "module.payments_queue.aws_cloudwatch_metric_alarm.backlog",
+      "type": "aws_cloudwatch_metric_alarm",
+      "name": "backlog",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "alarm_name": "payments-queue-backlog",
+          "threshold": 1000,
+          "tags": {
+            "team": "payments",
+            "application": "payments-api",
+            "environment": "dev",
+            "cost_center": "cc-100"
+          }
+        },
+        "after_unknown": {}
+      },
+      "module_address": "module.payments_queue"
+    }
+  ],
+  "configuration": {
+    "provider_config": {
+      "aws": {
+        "name": "aws",
+        "expressions": {
+          "region": {
+            "constant_value": "us-east-1"
+          }
+        }
+      }
+    }
+  }
+}

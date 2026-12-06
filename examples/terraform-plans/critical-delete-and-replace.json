@@ -1,0 +1,76 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.17.1",
+  "cloudpilot_fixture_note": "Hand-written fixture: critical deletion plus a replaced queue.",
+  "resource_changes": [
+    {
+      "address": "aws_db_instance.legacy",
+      "type": "aws_db_instance",
+      "name": "legacy",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "delete"
+        ],
+        "before": {
+          "instance_class": "db.t3.medium",
+          "allocated_storage": 50,
+          "storage_encrypted": true,
+          "tags": {
+            "team": "payments",
+            "application": "payments-api",
+            "environment": "prod",
+            "cost_center": "cc-100"
+          }
+        },
+        "after": null,
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "aws_sqs_queue.jobs",
+      "type": "aws_sqs_queue",
+      "name": "jobs",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "delete",
+          "create"
+        ],
+        "before": {
+          "name": "jobs",
+          "sqs_managed_sse_enabled": true,
+          "tags": {
+            "team": "payments",
+            "application": "payments-api",
+            "environment": "dev",
+            "cost_center": "cc-100"
+          }
+        },
+        "after": {
+          "name": "jobs-v2",
+          "sqs_managed_sse_enabled": true,
+          "tags": {
+            "team": "payments",
+            "application": "payments-api",
+            "environment": "dev",
+            "cost_center": "cc-100"
+          }
+        },
+        "after_unknown": {}
+      }
+    }
+  ],
+  "configuration": {
+    "provider_config": {
+      "aws": {
+        "name": "aws",
+        "expressions": {
+          "region": {
+            "constant_value": "us-east-1"
+          }
+        }
+      }
+    }
+  }
+}
