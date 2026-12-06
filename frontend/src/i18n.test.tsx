@@ -22,6 +22,7 @@ const mockApi = () =>
       "/api/me": alice,
       "/api/applications": [{ id: "app1", name: "payments-api" }],
       "/api/requests": [],
+    "/api/requests/counts": {},
       "/api/ai/usage": { usage: [], note: "n" },
       "/api/finops/report": { team: "payments", monthly_budget_usd: 1000, committed_usd: 0, remaining_usd: 1000, applications: [], note: "demo" },
     };

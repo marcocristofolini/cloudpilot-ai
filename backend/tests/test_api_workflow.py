@@ -319,3 +319,34 @@ def test_demo_users_hidden_outside_demo_mode(client, monkeypatch):
     finally:
         monkeypatch.undo()
         get_settings.cache_clear()
+
+
+def test_old_pending_requests_are_not_cut_off_by_the_100_row_limit(client, db, payments, submit):
+    from app.models import Request, User
+
+    make_approval_needed(db, payments)
+    old = submit("alice", SQS_TEXT).json()["id"]
+    alice = db.scalar(select(User).where(User.username == "alice"))
+    app_id = db.get(Request, old).application_id
+    for _ in range(105):  # newer requests push the pending one out of the newest-100 window
+        db.add(Request(team_id=payments.id, application_id=app_id, requester_id=alice.id, environment="dev",
+                       region="us-east-1", text="t", state="Completed"))
+    db.commit()
+    assert old not in [r["id"] for r in client.get("/api/requests", headers=auth("bob")).json()]
+    pending = client.get("/api/requests", params={"state": "Awaiting Approval"}, headers=auth("bob")).json()
+    assert [r["id"] for r in pending] == [old]
+    counts = client.get("/api/requests/counts", headers=auth("bob")).json()
+    assert counts["Completed"] == 105 and counts["Awaiting Approval"] == 1
+
+
+def test_pr_crash_still_completes_the_request(client, db, payments, submit, monkeypatch):
+    from app import github
+
+    def boom(**kw):
+        raise ValueError("bad private key")
+
+    monkeypatch.setattr(github, "create_pull_request", boom)
+    make_approval_needed(db, payments)
+    rid = submit("alice", SQS_TEXT).json()["id"]
+    r = client.post(f"/api/requests/{rid}/approve", json={}, headers=auth("bob")).json()
+    assert r["state"] == "Completed" and r["pr"]["status"] == "failed" and "bad private key" not in str(r["pr"])

@@ -146,6 +146,10 @@ def open_pr(db: Session, req: Request, *, actor: str) -> dict[str, Any]:
             body=github.build_pr_body(req))
     except github.GitHubError as e:
         res = {"status": "failed", "reason": str(e)}
+    except Exception:
+        # Never strand an Approved request: the only way out of Approved is Completed.
+        log.exception("unexpected error while opening the PR for request %s", req.id)
+        res = {"status": "failed", "reason": "internal error while opening the pull request"}
     audit(db, actor=actor, team_id=req.team_id, action="pr.create", resource=f"request/{req.id}", outcome=res["status"])
     return res
 

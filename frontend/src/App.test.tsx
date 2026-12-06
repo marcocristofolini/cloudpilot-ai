@@ -212,6 +212,7 @@ const apiMock = (user: Me = me("alice", "developer"), extra: Record<string, unkn
     "/api/me": user,
     "/api/applications": [{ id: "app1", name: "payments-api" }],
     "/api/requests": [],
+    "/api/requests/counts": {},
     "/api/ai/usage": { usage: [], note: "n" },
     "/api/finops/report": { team: "payments", monthly_budget_usd: 1000, committed_usd: 0, remaining_usd: 1000, applications: [], note: "demo" },
     ...extra,
@@ -240,7 +241,7 @@ describe("App", () => {
 
   it("overview shows real counts and the approver prompt", async () => {
     const row = (state: Detail["state"], id: string) => ({ ...detail({ state, id }), transitions: undefined });
-    fetchMock.mockImplementation(apiMock(me("bob", "approver"), { "/api/requests": [row("Awaiting Approval", "a1"), row("Rejected", "r1"), row("Completed", "c1")] }));
+    fetchMock.mockImplementation(apiMock(me("bob", "approver"), { "/api/requests": [row("Awaiting Approval", "a1"), row("Rejected", "r1"), row("Completed", "c1")], "/api/requests/counts": { "Awaiting Approval": 1, Rejected: 1, Completed: 1 } }));
     render(<App />);
     expect(await screen.findByText("1 request waiting for your decision")).toBeInTheDocument();
     const awaiting = screen.getByText("Awaiting approval").closest("div")!;
@@ -249,10 +250,10 @@ describe("App", () => {
 
   it("approvals page lists only requests awaiting approval", async () => {
     const row = (state: Detail["state"], id: string, text: string) => ({ ...detail({ state, id, text }), transitions: undefined });
-    fetchMock.mockImplementation(apiMock(me("bob", "approver"), { "/api/requests": [row("Awaiting Approval", "a1x", "needs a decision"), row("Completed", "c1x", "already done")] }));
+    fetchMock.mockImplementation(apiMock(me("bob", "approver"), { "/api/requests?state=Awaiting%20Approval": [row("Awaiting Approval", "a1x", "needs a decision")] }));
     render(<App />);
     await userEvent.click(await screen.findByRole("button", { name: "Approvals" }));
     expect(await screen.findByText("needs a decision")).toBeInTheDocument();
-    expect(screen.queryByText("already done")).not.toBeInTheDocument();
+    expect(fetchMock.mock.calls.some(([u]) => String(u).includes("state=Awaiting%20Approval"))).toBe(true);
   });
 });

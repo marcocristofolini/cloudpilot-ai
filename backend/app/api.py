@@ -102,9 +102,20 @@ def create_request(body: NewRequest, user: User = Depends(current_user), db: Ses
 
 
 @router.get("/requests")
-def list_requests(user: User = Depends(current_user), db: Session = Depends(get_db)) -> list[dict[str, Any]]:
-    rows = db.scalars(select(Request).where(Request.team_id == user.team_id).order_by(Request.created_at.desc()).limit(100))
-    return [serialize(db, r, detail=False) for r in rows]
+def list_requests(state: str | None = None, user: User = Depends(current_user),
+                  db: Session = Depends(get_db)) -> list[dict[str, Any]]:
+    """Newest 100 of the team's requests; `state` filters first so old pending requests are never cut off."""
+    q = select(Request).where(Request.team_id == user.team_id)
+    if state:
+        q = q.where(Request.state == state)
+    return [serialize(db, r, detail=False) for r in db.scalars(q.order_by(Request.created_at.desc()).limit(100))]
+
+
+@router.get("/requests/counts")
+def request_counts(user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict[str, int]:
+    """Exact per-state totals for the team (not limited to the newest 100)."""
+    rows = db.execute(select(Request.state, func.count()).where(Request.team_id == user.team_id).group_by(Request.state))
+    return {s: n for s, n in rows}
 
 
 @router.get("/requests/{request_id}")

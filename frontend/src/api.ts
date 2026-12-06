@@ -48,7 +48,8 @@ export const api = {
   applications: () => call<{ id: string; name: string }[]>("/applications"),
   createRequest: (data: { text: string; application_id: string; environment: string; region: string }) =>
     post<RequestDetail>("/requests", data),
-  listRequests: () => call<RequestSummary[]>("/requests"),
+  listRequests: (state?: string) => call<RequestSummary[]>(state ? `/requests?state=${encodeURIComponent(state)}` : "/requests"),
+  requestCounts: () => call<Record<string, number>>("/requests/counts"),
   getRequest: (id: string) => call<RequestDetail>(`/requests/${id}`),
   approve: (id: string, comment: string) => post<RequestDetail>(`/requests/${id}/approve`, { comment }),
   reject: (id: string, comment: string) => post<RequestDetail>(`/requests/${id}/reject`, { comment }),
