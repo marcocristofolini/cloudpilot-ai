@@ -1,0 +1,18 @@
+# FinOps
+
+**All prices in this build are demonstration values from a built-in table. They are not AWS prices.** Every API response and UI view carries
+`source: "demo-fixture"` and a disclaimer. Use Infracost or the AWS Pricing API for real numbers (planned).
+
+## What exists
+- Per-resource monthly estimate with the assumption stated (for example "assumes 1M requests/month"); before/after deltas for updates, replacements and deletions.
+- **Missing data is never zero.** A resource type without a price is `unpriced`, the estimate is marked `complete: false`, and rule `CP-COST-004` requires human review.
+  Configuration-only resources (bucket policy, IAM policy…) are explicitly priced at 0 with the reason "no direct charge".
+- Attribution through the mandatory tags (`team`, `application`, `cost_center`).
+- Guardrails per team (seeded demo values): request limit (`CP-COST-002`, blocks), budget remaining (`CP-COST-003`, blocks), approval threshold (`CP-COST-001`, extra approval).
+  Budget "committed" = sum of estimated increases of the team's `Completed` requests.
+- Recommendations with justification (for example an oversized non-production RDS class).
+- Report per application: `GET /api/finops/report`.
+- Infracost is only *detected* (`infracost` on PATH); its output is not ingested yet.
+
+## Not built
+Idle-resource and drift detection (need AWS inventory/billing data), real price lookup, cost history beyond completed requests.
