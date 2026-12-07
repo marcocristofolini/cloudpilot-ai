@@ -46,6 +46,15 @@ This is an MVP / portfolio project, **not a production service**. Read [Status](
 
 ## Architecture and diagrams
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/architecture/system-architecture.dark.svg">
+    <img src="docs/architecture/system-architecture.light.svg" alt="CloudPilot AI system architecture: portal, FastAPI, workflow, AI Gateway, policy engine, FinOps, MCP, GitHub and observability" width="100%">
+  </picture>
+</p>
+
+*System architecture, generated with [Archify](https://github.com/tt-a1i/archify) from the code. Amazon Bedrock and GitHub are optional and have never been run against the real services; Conftest is CI-only tooling. Interactive version: [system-architecture.html](docs/architecture/system-architecture.html) (open it locally).*
+
 One backend process holds all modules (no microservices): `catalog`, `terraform`, `policy`, `finops`, `reviewer`, `ai_gateway`, `providers`, `workflow`, `pipeline`, `github`, `mcp_server`. Prose: [docs/architecture.md](docs/architecture.md).
 
 Six interactive diagrams (generated with Archify from the code) live in [docs/architecture/](docs/architecture/): system architecture, infrastructure request flow, AI Gateway, Terraform review, MCP, and a **future** AWS deployment reference (not built). They are standalone HTML files: clone the repo and open them in a browser (GitHub only displays their source). See [docs/architecture/README.md](docs/architecture/README.md).
