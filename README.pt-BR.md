@@ -46,6 +46,15 @@ Este é um MVP / projeto de portfólio, **não um serviço de produção**. Leia
 
 ## Arquitetura e diagramas
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/architecture/system-architecture.dark.svg">
+    <img src="docs/architecture/system-architecture.light.svg" alt="Arquitetura do sistema CloudPilot AI: portal, FastAPI, workflow, AI Gateway, motor de políticas, FinOps, MCP, GitHub e observabilidade" width="100%">
+  </picture>
+</p>
+
+*Arquitetura do sistema, gerada com o [Archify](https://github.com/tt-a1i/archify) a partir do código. Amazon Bedrock e GitHub são opcionais e nunca foram executados contra os serviços reais; o Conftest é apenas ferramenta de CI. Versão interativa: [system-architecture.html](docs/architecture/system-architecture.html) (abra localmente).*
+
 Um único processo de backend contém todos os módulos (sem microsserviços): `catalog`, `terraform`, `policy`, `finops`, `reviewer`, `ai_gateway`, `providers`, `workflow`, `pipeline`, `github`, `mcp_server`. Texto: [docs/architecture.md](docs/architecture.md).
 
 Seis diagramas interativos (gerados com o Archify a partir do código) estão em [docs/architecture/](docs/architecture/): arquitetura do sistema, fluxo de solicitação de infraestrutura, AI Gateway, revisão de Terraform, MCP e uma referência **futura** de deploy na AWS (não construída). São arquivos HTML independentes: clone o repositório e abra no navegador (o GitHub só exibe o código-fonte). Veja [docs/architecture/README.md](docs/architecture/README.md).
