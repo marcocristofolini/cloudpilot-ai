@@ -16,16 +16,27 @@ updates:
     groups:
       npm-minor-patch:
         update-types: [minor, patch]
+    ignore:
+      # ESLint stays on 9 until eslint-plugin-jsx-a11y supports 10.
+      - {dependency-name: eslint, update-types: ["version-update:semver-major"]}
+      - {dependency-name: "@eslint/js", update-types: ["version-update:semver-major"]}
   - package-ecosystem: docker
     directories: [/backend, /frontend]
     schedule: {interval: weekly}
     groups:
       docker: {patterns: ["*"]}
+    ignore:
+      # The backend is built and tested on Python 3.13 (backend/.python-version, uv.lock). Move the
+      # interpreter together with those files, not through an image-only bump.
+      - {dependency-name: python, update-types: ["version-update:semver-minor", "version-update:semver-major"]}
   - package-ecosystem: docker-compose
     directory: /
     schedule: {interval: weekly}
     groups:
       compose: {patterns: ["*"]}
+    ignore:
+      # PostgreSQL 18+ changes the data directory layout and needs pg_upgrade for existing volumes.
+      - {dependency-name: postgres, update-types: ["version-update:semver-major"]}
   - package-ecosystem: terraform
     directories: [/infra/terraform/modules/s3, /infra/terraform/modules/sqs]
     schedule: {interval: weekly}
