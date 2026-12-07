@@ -20,6 +20,8 @@ updates:
       # ESLint stays on 9 until eslint-plugin-jsx-a11y supports 10.
       - {dependency-name: eslint, update-types: ["version-update:semver-major"]}
       - {dependency-name: "@eslint/js", update-types: ["version-update:semver-major"]}
+      # TypeScript stays on 6 until typescript-eslint's peer range (<6.1.0 at 8.75.0) allows 7; npm ci fails with ERESOLVE.
+      - {dependency-name: typescript, update-types: ["version-update:semver-major"]}
   - package-ecosystem: docker
     directories: [/backend, /frontend]
     schedule: {interval: weekly}
