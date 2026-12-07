@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app import catalog, pipeline, reviewer, workflow
 from app.audit import audit
 from app.auth import current_user, team_of
+from app.config import get_settings
 from app.db import get_db
 from app.models import AIUsage, Application, AuditLog, Request, Transition, User
 from app.policy import PolicyEngineError
@@ -56,9 +57,8 @@ def serialize(db: Session, r: Request, detail: bool = True) -> dict[str, Any]:
     return out
 
 
-def own_request(db: Session, user: User, request_id: str, *, lock: bool = False) -> Request:
-    # lock=True takes a row lock (FOR UPDATE; no-op on SQLite) so concurrent decisions are serialized.
-    r = db.scalar(select(Request).where(Request.id == request_id).with_for_update()) if lock else db.get(Request, request_id)
+def own_request(db: Session, user: User, request_id: str) -> Request:
+    r = db.get(Request, request_id)
     if r is None or r.team_id != user.team_id:  # same answer for missing and foreign: no existence leak
         raise HTTPException(404, "request not found")
     return r
@@ -67,6 +67,8 @@ def own_request(db: Session, user: User, request_id: str, *, lock: bool = False)
 @router.get("/demo/users")
 def demo_users(db: Session = Depends(get_db)) -> list[dict[str, str]]:
     """Lists demo identities so the UI can switch between them. Demo mode only."""
+    if get_settings().auth_mode != "demo":
+        raise HTTPException(404, "not found")
     return [{"username": u.username, "display_name": u.display_name, "role": u.role}
             for u in db.scalars(select(User).order_by(User.username))]
 
@@ -100,9 +102,20 @@ def create_request(body: NewRequest, user: User = Depends(current_user), db: Ses
 
 
 @router.get("/requests")
-def list_requests(user: User = Depends(current_user), db: Session = Depends(get_db)) -> list[dict[str, Any]]:
-    rows = db.scalars(select(Request).where(Request.team_id == user.team_id).order_by(Request.created_at.desc()).limit(100))
-    return [serialize(db, r, detail=False) for r in rows]
+def list_requests(state: str | None = None, user: User = Depends(current_user),
+                  db: Session = Depends(get_db)) -> list[dict[str, Any]]:
+    """Newest 100 of the team's requests; `state` filters first so old pending requests are never cut off."""
+    q = select(Request).where(Request.team_id == user.team_id)
+    if state:
+        q = q.where(Request.state == state)
+    return [serialize(db, r, detail=False) for r in db.scalars(q.order_by(Request.created_at.desc()).limit(100))]
+
+
+@router.get("/requests/counts")
+def request_counts(user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict[str, int]:
+    """Exact per-state totals for the team (not limited to the newest 100)."""
+    rows = db.execute(select(Request.state, func.count()).where(Request.team_id == user.team_id).group_by(Request.state))
+    return {s: n for s, n in rows}
 
 
 @router.get("/requests/{request_id}")
@@ -111,12 +124,12 @@ def get_request(request_id: str, user: User = Depends(current_user), db: Session
 
 
 def _decide(request_id: str, body: Decision, approve: bool, user: User, db: Session) -> dict[str, Any]:
-    req = own_request(db, user, request_id, lock=True)
+    req = own_request(db, user, request_id)
     try:
         return serialize(db, pipeline.decide(db, req, user, approve=approve, comment=body.comment))
     except workflow.WorkflowError as e:
         audit(db, actor=user.username, team_id=user.team_id, action="approval.denied", resource=f"request/{req.id}",
-              outcome=str(e))
+              outcome="denied", detail={"reason": str(e)})  # outcome is varchar(64); the message can be longer
         raise HTTPException(e.status, str(e)) from e
 
 

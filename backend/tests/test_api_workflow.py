@@ -1,5 +1,4 @@
 import json
-import os
 from pathlib import Path
 
 import pytest
@@ -211,35 +210,159 @@ def test_transitions_are_persisted_with_all_fields(db, draft):
     assert (t.from_state, t.to_state, t.actor, t.reason, t.evidence, t.at) == ("Draft", "Validating", "alice", "go", {"k": "v"}, t.at) and t.at
 
 
-def test_unexpected_error_rejects_the_request_instead_of_leaving_it_in_validating(client, submit, monkeypatch):
+def test_unexpected_error_rejects_the_request_without_leaking_the_exception(client, submit, db, monkeypatch, caplog):
     from app import pipeline
 
     def boom(*a, **k):
-        raise RuntimeError("renderer bug")
+        raise RuntimeError("secret-internal-detail")
 
-    monkeypatch.setattr(pipeline, "preview", boom)
+    monkeypatch.setattr(pipeline.terraform, "render", boom)
     b = submit("alice", SQS_TEXT).json()
-    assert b["state"] == "Rejected" and "internal error" in b["reason"]
+    assert b["state"] == "Rejected" and b["reason"] == "internal error while validating"
+    assert "secret-internal-detail" not in str(b)  # nothing from the exception is shown to the user
+    row = db.get(Request, b["id"])
+    assert row.state == "Rejected"
+    assert [(t.from_state, t.to_state) for t in db.scalars(select(Transition).where(Transition.request_id == b["id"]).order_by(Transition.id))][-1] == ("Validating", "Rejected")
+    assert db.scalars(select(AuditLog).where(AuditLog.resource == f"request/{b['id']}", AuditLog.outcome == "Rejected")).first()
+    logged = [r for r in caplog.records if "unexpected error while processing request" in r.getMessage()]
+    assert logged and b["id"] in logged[0].getMessage() and logged[0].exc_info  # logged with request id and traceback
 
 
-@pytest.mark.skipif(not os.getenv("TEST_DATABASE_URL", "").startswith("postgresql"), reason="needs real row locks (PostgreSQL)")
-def test_approval_waits_for_the_row_lock_and_rechecks_state(client, submit, db, payments):
-    """Deterministic race: another session holds the request row; the approval must block, then see the new state."""
-    import time
-    from concurrent.futures import ThreadPoolExecutor
+def test_gateway_crash_reaches_the_user_as_a_controlled_rejection(submit):
+    class Crash:
+        def complete(self, req):
+            raise KeyError("provider-internal")
 
-    from sqlalchemy import update
+    ai_gateway._gateway = Gateway(providers={"local": Crash()})
+    b = submit("alice", SQS_TEXT).json()
+    assert b["state"] == "Rejected" and "provider_unavailable" in b["reason"] and "provider-internal" not in b["reason"]
 
+
+def test_if_the_rejection_cannot_be_persisted_the_error_is_not_swallowed(client, submit, monkeypatch):
+    from sqlalchemy.exc import OperationalError
+    from sqlalchemy.orm import Session
+
+    from app import pipeline
+
+    monkeypatch.setattr(pipeline, "preview", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("x")))
+
+    def db_down(self, *a, **k):
+        raise OperationalError("refresh", {}, Exception("database is down"))
+
+    monkeypatch.setattr(Session, "refresh", db_down)
+    with pytest.raises(OperationalError):  # propagated: we never claim a rejection we could not store
+        submit("alice", SQS_TEXT)
+
+
+def test_stale_concurrent_approvals_only_one_wins_and_only_one_pr_is_attempted(db, payments, submit, monkeypatch):
+    """Two sessions hold the same Awaiting Approval snapshot (no sleeps, no threads): compare-and-set picks one."""
+    from app import github, pipeline
     from app.db import SessionLocal
 
     make_approval_needed(db, payments)
     rid = submit("alice", SQS_TEXT).json()["id"]
-    with SessionLocal() as other, ThreadPoolExecutor(1) as pool:
-        other.execute(select(Request).where(Request.id == rid).with_for_update()).all()  # hold the lock
-        fut = pool.submit(client.post, f"/api/requests/{rid}/approve", json={}, headers=auth("bob"))
-        time.sleep(0.5)
-        assert not fut.done()  # blocked behind the lock instead of acting on stale state
-        other.execute(update(Request).where(Request.id == rid).values(state="Rejected"))
-        other.commit()
-        assert fut.result(timeout=10).status_code == 409  # re-read after the lock: no longer Awaiting Approval
-    assert [t["to"] for t in client.get(f"/api/requests/{rid}", headers=auth("bob")).json()["transitions"]].count("Approved") == 0
+    calls = {"finalize": 0, "pr": 0}
+    real_finalize = pipeline.finalize
+
+    def counting_finalize(d, r):
+        calls["finalize"] += 1
+        return real_finalize(d, r)
+
+    def fake_pr(**kw):
+        calls["pr"] += 1
+        return {"status": "unavailable", "reason": "test"}
+
+    monkeypatch.setattr(pipeline, "finalize", counting_finalize)
+    monkeypatch.setattr(github, "create_pull_request", fake_pr)
+    with SessionLocal() as a, SessionLocal() as b:
+        ra, rb = a.get(Request, rid), b.get(Request, rid)
+        assert ra.state == rb.state == "Awaiting Approval"  # both snapshots are about to go stale
+        bob_a, bob_b = (s.scalar(select(User).where(User.username == "bob")) for s in (a, b))
+        pipeline.decide(a, ra, bob_a, approve=True, comment="first")
+        with pytest.raises(workflow.WorkflowError) as e:
+            pipeline.decide(b, rb, bob_b, approve=True, comment="second")
+        assert e.value.status == 409 and rb.state == "Completed"  # loser is synced to the winner's result
+    approvals = db.scalars(select(Transition).where(Transition.request_id == rid, Transition.to_state == "Approved")).all()
+    assert [(t.actor, t.actor_kind) for t in approvals] == [("bob", "human")]
+    audited = db.scalars(select(AuditLog).where(AuditLog.resource == f"request/{rid}", AuditLog.action == "workflow.transition", AuditLog.outcome == "Approved")).all()
+    assert len(audited) == 1
+    assert calls == {"finalize": 1, "pr": 1}  # the losing attempt never reached finalize or the PR
+
+
+def test_approve_and_reject_race_has_a_single_outcome(db, payments, submit):
+    from app import pipeline
+    from app.db import SessionLocal
+
+    make_approval_needed(db, payments)
+    rid = submit("alice", SQS_TEXT).json()["id"]
+    with SessionLocal() as a, SessionLocal() as b:
+        ra, rb = a.get(Request, rid), b.get(Request, rid)
+        bob_a, bob_b = (s.scalar(select(User).where(User.username == "bob")) for s in (a, b))
+        pipeline.decide(a, ra, bob_a, approve=False, comment="no")
+        with pytest.raises(workflow.WorkflowError):
+            pipeline.decide(b, rb, bob_b, approve=True, comment="yes")
+    assert db.get(Request, rid).state == "Rejected"
+
+
+def test_demo_users_listed_in_demo_mode(client):
+    r = client.get("/api/demo/users")
+    assert r.status_code == 200 and {"alice", "bob"} <= {u["username"] for u in r.json()}
+
+
+def test_demo_users_hidden_outside_demo_mode(client, monkeypatch):
+    from app.config import get_settings
+
+    monkeypatch.setenv("AUTH_MODE", "oidc")
+    get_settings.cache_clear()
+    try:
+        assert client.get("/api/demo/users").status_code == 404
+    finally:
+        monkeypatch.undo()
+        get_settings.cache_clear()
+
+
+def test_old_pending_requests_are_not_cut_off_by_the_100_row_limit(client, db, payments, submit):
+    from app.models import Request, User
+
+    make_approval_needed(db, payments)
+    old = submit("alice", SQS_TEXT).json()["id"]
+    alice = db.scalar(select(User).where(User.username == "alice"))
+    app_id = db.get(Request, old).application_id
+    for _ in range(105):  # newer requests push the pending one out of the newest-100 window
+        db.add(Request(team_id=payments.id, application_id=app_id, requester_id=alice.id, environment="dev",
+                       region="us-east-1", text="t", state="Completed"))
+    db.commit()
+    assert old not in [r["id"] for r in client.get("/api/requests", headers=auth("bob")).json()]
+    pending = client.get("/api/requests", params={"state": "Awaiting Approval"}, headers=auth("bob")).json()
+    assert [r["id"] for r in pending] == [old]
+    counts = client.get("/api/requests/counts", headers=auth("bob")).json()
+    assert counts["Completed"] == 105 and counts["Awaiting Approval"] == 1
+
+
+def test_pr_crash_still_completes_the_request(client, db, payments, submit, monkeypatch):
+    from app import github
+
+    def boom(**kw):
+        raise ValueError("bad private key")
+
+    monkeypatch.setattr(github, "create_pull_request", boom)
+    make_approval_needed(db, payments)
+    rid = submit("alice", SQS_TEXT).json()["id"]
+    r = client.post(f"/api/requests/{rid}/approve", json={}, headers=auth("bob")).json()
+    assert r["state"] == "Completed" and r["pr"]["status"] == "failed" and "bad private key" not in str(r["pr"])
+
+
+def test_losing_a_concurrent_decision_is_a_409_with_a_short_audit_outcome(client, db, payments, submit, monkeypatch):
+    """A compare-and-set conflict message is longer than the 64-char audit.outcome column (PostgreSQL enforces it)."""
+    from app import pipeline
+
+    def lost(*a, **k):
+        raise workflow.WorkflowError("request is no longer Awaiting Approval (now Approved); reload and retry")
+
+    monkeypatch.setattr(pipeline, "decide", lost)
+    make_approval_needed(db, payments)
+    rid = submit("alice", SQS_TEXT).json()["id"]
+    r = client.post(f"/api/requests/{rid}/approve", json={}, headers=auth("bob"))
+    assert r.status_code == 409
+    row = db.scalars(select(AuditLog).where(AuditLog.resource == f"request/{rid}", AuditLog.action == "approval.denied")).one()
+    assert row.outcome == "denied" and "no longer Awaiting Approval" in str(row.detail)

@@ -1,4 +1,6 @@
 import { useEffect, useId, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { formatUsd } from "./i18n";
 
 export function useLoad<T>(fn: () => Promise<T>, deps: unknown[] = []) {
   const [state, setState] = useState<{ data?: T; error?: string }>({});
@@ -24,19 +26,67 @@ export const ErrorAlert = ({ message }: { message?: string | null }) =>
     </div>
   ) : null;
 
-export const Loading = ({ what }: { what: string }) => (
-  <p role="status" className="muted">
-    Loading {what}…
-  </p>
+export function Loading({ what }: { what: string }) {
+  const { t } = useTranslation();
+  return (
+    <p role="status" className="muted">
+      {t("app.loading", { what: t(`app.what.${what}`) })}
+    </p>
+  );
+}
+
+export function PageHeader({ title, intro, actions }: { title: string; intro?: ReactNode; actions?: ReactNode }) {
+  return (
+    <header className="page-head">
+      <div>
+        <h1>{title}</h1>
+        {intro && <p className="muted">{intro}</p>}
+      </div>
+      {actions}
+    </header>
+  );
+}
+
+/** Scrollable table container. Keyboard users need focus on it to scroll (WCAG 2.1.1), so it is focusable and named. */
+export function TableWrap({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- scrollable region must be keyboard reachable
+    <div className="table-wrap" role="region" aria-label={label} tabIndex={0}>
+      {children}
+    </div>
+  );
+}
+
+export const EmptyState = ({ children, action }: { children: ReactNode; action?: ReactNode }) => (
+  <div className="empty">
+    <p>{children}</p>
+    {action}
+  </div>
 );
 
-export const Badge = ({ kind, children }: { kind: string; children: ReactNode }) => (
-  <span className={`badge badge-${kind.toLowerCase().replace(/\s+/g, "-")}`}>{children}</span>
-);
+/** Status badge. `kind` drives the colour; the visible text is translated from enum.<kind> (falls back to the raw value). */
+export function Badge({ kind, children }: { kind: string; children?: ReactNode }) {
+  const { t } = useTranslation();
+  return <span className={`badge badge-${kind.toLowerCase().replace(/\s+/g, "-")}`}>{children ?? t(`enum.${kind}`, { defaultValue: kind })}</span>;
+}
 
-export const usd = (v: number | null | undefined) => (v === null || v === undefined ? "n/a" : `US$ ${v.toFixed(2)}`);
+/** USD amount in the UI locale's number format; null/undefined is "n/a", never 0. */
+export function Usd({ v }: { v: number | null | undefined }) {
+  const { t } = useTranslation();
+  return <>{v === null || v === undefined ? t("enum.na") : formatUsd(v)}</>;
+}
 
-export function Tabs({ tabs }: { tabs: { id: string; label: string; content: ReactNode }[] }) {
+export function Stat({ label, value, hint, tone }: { label: string; value: ReactNode; hint?: string; tone?: "warn" | "bad" | "ok" }) {
+  return (
+    <div className={`stat ${tone ? `stat-${tone}` : ""}`}>
+      <dt>{label}</dt>
+      <dd>{value}</dd>
+      {hint && <dd className="muted hint">{hint}</dd>}
+    </div>
+  );
+}
+
+export function Tabs({ tabs, label }: { tabs: { id: string; label: string; content: ReactNode }[]; label: string }) {
   const [active, setActive] = useState(tabs[0].id);
   const base = useId();
   const move = (e: React.KeyboardEvent, i: number) => {
@@ -48,7 +98,7 @@ export function Tabs({ tabs }: { tabs: { id: string; label: string; content: Rea
   };
   return (
     <div>
-      <div role="tablist" aria-label="Request sections" className="tabs">
+      <div role="tablist" aria-label={label} className="tabs">
         {tabs.map((t, i) => (
           <button
             key={t.id}

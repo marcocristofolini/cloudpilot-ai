@@ -5,7 +5,7 @@ import logging
 from collections.abc import Callable
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app import catalog, github, reviewer, terraform, workflow
@@ -21,9 +21,14 @@ log = logging.getLogger(__name__)
 
 
 def committed_usd(db: Session, team_id: str) -> float:
-    """Monthly run-rate already committed by Completed requests of the team (demo estimates)."""
-    rows = db.scalars(select(Request).where(Request.team_id == team_id, Request.state == "Completed")).all()
-    return round(sum((r.finops or {}).get("monthly_increase_usd") or 0.0 for r in rows), 2)
+    """Monthly run-rate already committed by Completed requests of the team (demo estimates).
+
+    Summed in SQL (JSON key -> float). Requests with no estimate, or a null one, add nothing.
+    shortcut: not atomic with later approvals; concurrent submissions can both fit the same remaining budget
+    (see docs/finops.md). A hard cap needs an atomic reservation, which the MVP does not have."""
+    total = db.scalar(select(func.coalesce(func.sum(Request.finops["monthly_increase_usd"].as_float()), 0.0))
+                      .where(Request.team_id == team_id, Request.state == "Completed"))
+    return round(total or 0.0, 2)
 
 
 def list_fixtures() -> list[str]:
@@ -94,9 +99,13 @@ def submit(db: Session, user: User, team: Team, app: Application, *, text: str, 
         except reviewer.PlanError as e:
             return reject(str(e))
         except Exception:
-            log.exception("unexpected error while processing request %s", req.id)
-            db.rollback()  # the session may be mid-failure; the transition below needs a clean one
-            return reject("internal error while validating the request")
+            request_id = req.id
+            log.exception("unexpected error while processing request %s", request_id)
+            db.rollback()  # discard the half-finished transaction
+            db.refresh(req)  # if the database is down this raises: we must not claim a rejection we could not persist
+            if req.state == "Validating":
+                return reject("internal error while validating")  # generic: no exception text reaches the user
+            return req
     review = out["review"]
     req.module_id, req.module_version = out["spec"].id, out["spec"].version
     req.params, req.files, req.plan = out["params"], out["files"], out["plan"]
@@ -137,6 +146,10 @@ def open_pr(db: Session, req: Request, *, actor: str) -> dict[str, Any]:
             body=github.build_pr_body(req))
     except github.GitHubError as e:
         res = {"status": "failed", "reason": str(e)}
+    except Exception:
+        # Never strand an Approved request: the only way out of Approved is Completed.
+        log.exception("unexpected error while opening the PR for request %s", req.id)
+        res = {"status": "failed", "reason": "internal error while opening the pull request"}
     audit(db, actor=actor, team_id=req.team_id, action="pr.create", resource=f"request/{req.id}", outcome=res["status"])
     return res
 

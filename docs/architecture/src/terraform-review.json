@@ -1,0 +1,173 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Terraform PR reviewer",
+    "output": "docs/architecture/terraform-review.html",
+    "quality_profile": "showcase",
+    "locale": "en",
+    "legend": {
+      "mode": "hidden"
+    }
+  },
+  "lanes": [
+    {
+      "id": "in",
+      "label": "Input"
+    },
+    {
+      "id": "an",
+      "label": "Analysis"
+    },
+    {
+      "id": "res",
+      "label": "Result"
+    }
+  ],
+  "mainPath": [
+    "plan",
+    "parse",
+    "pol",
+    "risk",
+    "status"
+  ],
+  "nodes": [
+    {
+      "id": "plan",
+      "lane": "in",
+      "col": 0,
+      "type": "external",
+      "label": "Terraform plan JSON",
+      "sublabel": "fixture, pasted or preview",
+      "tag": "provenance labelled",
+      "width": 150
+    },
+    {
+      "id": "parse",
+      "lane": "an",
+      "col": 0,
+      "type": "backend",
+      "label": "Parse changes",
+      "sublabel": "resource_changes",
+      "width": 132
+    },
+    {
+      "id": "pol",
+      "lane": "an",
+      "col": 1,
+      "type": "security",
+      "label": "Policy evaluation",
+      "sublabel": "main.rego + cost context",
+      "width": 132
+    },
+    {
+      "id": "cost",
+      "lane": "an",
+      "col": 2,
+      "type": "backend",
+      "label": "Cost estimate",
+      "sublabel": "demo prices, unpriced flagged",
+      "width": 150
+    },
+    {
+      "id": "risk",
+      "lane": "res",
+      "col": 1,
+      "type": "backend",
+      "label": "Risk class",
+      "sublabel": "low \u2026 critical",
+      "width": 132
+    },
+    {
+      "id": "expl",
+      "lane": "res",
+      "col": 2,
+      "type": "backend",
+      "label": "Explanation",
+      "sublabel": "template or AI, evidence-checked",
+      "width": 150
+    },
+    {
+      "id": "status",
+      "lane": "res",
+      "col": 3,
+      "type": "security",
+      "label": "Status",
+      "sublabel": "blocked | needs approval | clean",
+      "width": 150
+    },
+    {
+      "id": "human",
+      "lane": "res",
+      "col": 4,
+      "type": "external",
+      "label": "Human approval",
+      "sublabel": "when required",
+      "width": 132
+    }
+  ],
+  "edges": [
+    {
+      "id": "t1",
+      "from": "plan",
+      "to": "parse",
+      "variant": "default"
+    },
+    {
+      "id": "t2",
+      "from": "parse",
+      "to": "pol",
+      "label": "changes",
+      "variant": "security"
+    },
+    {
+      "id": "t3",
+      "from": "pol",
+      "to": "cost",
+      "label": "cost context",
+      "variant": "default"
+    },
+    {
+      "id": "t4",
+      "from": "pol",
+      "to": "risk",
+      "label": "findings",
+      "variant": "security"
+    },
+    {
+      "id": "t5",
+      "from": "cost",
+      "to": "expl",
+      "variant": "dashed"
+    },
+    {
+      "id": "t6",
+      "from": "risk",
+      "to": "expl",
+      "variant": "dashed"
+    },
+    {
+      "id": "t7",
+      "from": "risk",
+      "to": "status",
+      "variant": "emphasis"
+    },
+    {
+      "id": "t8",
+      "from": "status",
+      "to": "human",
+      "label": "needs approval",
+      "variant": "security"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Not built",
+      "items": [
+        "No live AWS state, no real terraform plan from a cloud account",
+        "No PR comments: results are shown in the portal and via MCP"
+      ]
+    }
+  ]
+}

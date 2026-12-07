@@ -1,31 +1,35 @@
 import { useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import { api } from "./api";
+import { formatDateTime } from "./i18n";
 import { CostView, ReviewResult } from "./ReviewResult";
 import type { Me, RequestDetail as Detail } from "./types";
-import { Badge, ErrorAlert, Loading, Tabs, useLoad } from "./ui";
+import { Badge, ErrorAlert, Loading, TableWrap, Tabs, Usd, useLoad } from "./ui";
 
 function NextStep({ r }: { r: Detail }) {
-  if (r.state === "Awaiting Approval") return <p>Next step: an approver from your team (other than the requester) must approve or reject.</p>;
-  if (r.state === "Rejected") return <p>Rejected: {r.reason}</p>;
+  const { t } = useTranslation();
+  if (r.state === "Awaiting Approval") return <p>{t("detail.nextAwaiting")}</p>;
+  if (r.state === "Rejected") return <p>{t("detail.rejected", { reason: r.reason })}</p>;
   if (r.state === "Completed")
     return (
       <>
         <p>
-          Preparation and validation are finished. <strong>Nothing was provisioned</strong> — “Completed” never means deployed.
+          <Trans i18nKey="detail.completed" components={{ strong: <strong /> }} />
         </p>
         {r.pr?.status === "created" ? (
           <p>
-            Pull request: <a href={r.pr.url}>{r.pr.url}</a>
+            {t("detail.prCreated")} <a href={r.pr.url}>{r.pr.url}</a>
           </p>
         ) : (
-          <p>Pull request unavailable: {r.pr?.reason ?? "not created"}.</p>
+          <p>{t("detail.prUnavailable", { reason: r.pr?.reason ?? t("detail.prNotCreated") })}</p>
         )}
       </>
     );
-  return <p>State: {r.state}</p>;
+  return <p>{t("detail.state", { state: t(`enum.${r.state}`) })}</p>;
 }
 
 function ApprovalPanel({ r, me, onDone }: { r: Detail; me: Me; onDone: () => void }) {
+  const { t } = useTranslation();
   const [comment, setComment] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -47,38 +51,39 @@ function ApprovalPanel({ r, me, onDone }: { r: Detail; me: Me; onDone: () => voi
   const canDecide = r.state === "Awaiting Approval" && me.role === "approver" && me.username !== r.requester;
   return (
     <div>
-      <p>
-        State: <Badge kind={r.state}>{r.state}</Badge>
-      </p>
+      <dl className="facts">
+        <dt>{t("detail.stateLabel")}</dt>
+        <dd><Badge kind={r.state} /></dd>
+        <dt>{t("detail.requester")}</dt>
+        <dd>{r.requester}</dd>
+        <dt>{t("detail.riskLabel")}</dt>
+        <dd>{r.risk ? <Badge kind={r.risk} /> : "—"}</dd>
+        <dt>{t("detail.estimate")}</dt>
+        <dd><Usd v={r.finops?.monthly_increase_usd} /></dd>
+      </dl>
       {needed.length > 0 ? (
         <ul>
           {needed.map((a) => (
-            <li key={a.kind}>
-              <strong>{a.kind}</strong> approval: {a.reason}
-            </li>
+            <li key={a.kind}>{t("detail.approvalKind", { kind: a.kind, reason: a.reason })}</li>
           ))}
         </ul>
       ) : (
-        <p>No approval was required (clean review, low criticality).</p>
+        <p>{t("detail.noApprovalNeeded")}</p>
       )}
       <ErrorAlert message={error} />
       {r.state === "Awaiting Approval" && !canDecide && (
-        <p className="muted">
-          {me.role !== "approver"
-            ? "Only approvers of the requesting team can decide. Switch the demo user to an approver."
-            : "You cannot approve your own request."}
-        </p>
+        <p className="muted">{me.role !== "approver" ? t("detail.onlyApprovers") : t("detail.ownRequest")}</p>
       )}
       {canDecide && (
         <div>
-          <label htmlFor="comment">Comment</label>
+          <label htmlFor="comment">{t("detail.comment")}</label>
           <input id="comment" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={500} />
           <div className="row">
             <button className="primary" disabled={busy} onClick={() => decide(true)}>
-              Approve
+              {t("detail.approve")}
             </button>
             <button disabled={busy} onClick={() => decide(false)}>
-              Reject
+              {t("detail.reject")}
             </button>
           </div>
         </div>
@@ -88,50 +93,60 @@ function ApprovalPanel({ r, me, onDone }: { r: Detail; me: Me; onDone: () => voi
 }
 
 export default function RequestDetail({ id, me }: { id: string; me: Me }) {
+  const { t } = useTranslation();
   const { data: r, error, loading, reload } = useLoad(() => api.getRequest(id), [id]);
   if (loading) return <Loading what="request" />;
-  if (error || !r) return <ErrorAlert message={error ?? "Request not found"} />;
+  if (error || !r) return <ErrorAlert message={error ?? t("detail.notFound")} />;
   return (
-    <div className="card">
-      <h2>
-        Request {r.id.slice(0, 8)} <Badge kind={r.state}>{r.state}</Badge> {r.risk && <Badge kind={r.risk}>risk: {r.risk}</Badge>}
-      </h2>
+    <div className="page">
+      <h1>
+        {t("detail.title", { id: r.id.slice(0, 8) })} <Badge kind={r.state} />{" "}
+        {r.risk && <Badge kind={r.risk}>{t("detail.risk", { risk: t(`enum.${r.risk}`) })}</Badge>}
+      </h1>
       <Tabs
+        label={t("detail.sections")}
         tabs={[
           {
             id: "overview",
-            label: "Overview",
+            label: t("detail.tabs.overview"),
             content: (
               <div>
-                <h3>Original request</h3>
+                <h2>{t("detail.original")}</h2>
                 <blockquote>{r.text}</blockquote>
-                <h3>Interpretation</h3>
+                <h2>{t("detail.interpretation")}</h2>
                 {r.module_id ? (
                   <>
                     <p>
-                      Approved module: <code>{r.module_id}</code> v{r.module_version} · {r.application} · {r.environment} · {r.region}
+                      {t("detail.module")}: <code>{r.module_id}</code> v{r.module_version} · {r.application} · {r.environment} · {r.region}
                     </p>
-                    <table>
-                      <caption className="sr-only">Module parameters</caption>
-                      <thead>
-                        <tr>
-                          <th>Parameter</th>
-                          <th>Value</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {Object.entries(r.params ?? {}).map(([k, v]) => (
-                          <tr key={k}>
-                            <td>{k}</td>
-                            <td>{String(v)}</td>
+                    <TableWrap label={t("detail.parameters")}>
+                      <table>
+                        <caption className="sr-only">{t("detail.parameters")}</caption>
+                        <thead>
+                          <tr>
+                            <th>{t("detail.parameters")}</th>
+                            <th>→</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                    {r.validation && <p>Terraform validation: <strong>{r.validation.status}</strong>{r.validation.reason ? ` (${r.validation.reason})` : ""}</p>}
+                        </thead>
+                        <tbody>
+                          {Object.entries(r.params ?? {}).map(([k, v]) => (
+                            <tr key={k}>
+                              <td>{k}</td>
+                              <td>{typeof v === "object" ? JSON.stringify(v) : String(v)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </TableWrap>
+                    {r.validation && (
+                      <p className="muted">
+                        {t("detail.validation")}: {r.validation.status}
+                        {r.validation.status === "skipped" && r.validation.reason ? ` (${r.validation.reason})` : ""}
+                      </p>
+                    )}
                   </>
                 ) : (
-                  <p>No approved module was selected.</p>
+                  <p>{t("detail.noModule")}</p>
                 )}
                 <NextStep r={r} />
               </div>
@@ -139,39 +154,41 @@ export default function RequestDetail({ id, me }: { id: string; me: Me }) {
           },
           {
             id: "terraform",
-            label: "Terraform",
+            label: t("detail.tabs.terraform"),
             content: r.files ? (
               <div>
                 {Object.entries(r.files).map(([path, body]) => (
                   <section key={path}>
-                    <h3>
+                    <h2>
                       <code>{path}</code>
-                    </h3>
-                    <pre>{body}</pre>
+                    </h2>
+                    <TableWrap label={path}>
+                      <pre>{body}</pre>
+                    </TableWrap>
                   </section>
                 ))}
-                <p className="muted">Generated from the approved module templates. Not applied.</p>
+                <p className="muted">{t("detail.terraformNote")}</p>
               </div>
             ) : (
-              <p>No Terraform was generated for this request.</p>
+              <p>{t("detail.noTerraform")}</p>
             ),
           },
-          { id: "policies", label: "Policies & risk", content: r.review ? <ReviewResult review={r.review} /> : <p>No review available.</p> },
-          { id: "cost", label: "Cost", content: r.finops ? <CostView cost={r.finops} /> : <p>No estimate available.</p> },
-          { id: "approval", label: "Approval", content: <ApprovalPanel r={r} me={me} onDone={reload} /> },
+          { id: "policies", label: t("detail.tabs.policies"), content: r.review ? <ReviewResult review={r.review} /> : <p>{t("detail.noReview")}</p> },
+          { id: "cost", label: t("detail.tabs.cost"), content: r.finops ? <CostView cost={r.finops} /> : <p>{t("detail.noEstimate")}</p> },
+          { id: "approval", label: t("detail.tabs.approval"), content: <ApprovalPanel r={r} me={me} onDone={reload} /> },
           {
             id: "history",
-            label: "History",
+            label: t("detail.tabs.history"),
             content: (
               <ol className="timeline">
-                {r.transitions.map((t, i) => (
+                {r.transitions.map((tr, i) => (
                   <li key={i}>
                     <strong>
-                      {t.from} → {t.to}
+                      {tr.from} → {tr.to}
                     </strong>{" "}
-                    by {t.actor} ({t.actor_kind}) · <time dateTime={t.at}>{new Date(t.at).toLocaleString()}</time>
+                    {t("detail.by", { actor: tr.actor, kind: tr.actor_kind })} · <time dateTime={tr.at}>{formatDateTime(tr.at)}</time>
                     <br />
-                    <span className="muted">{t.reason}</span>
+                    <span className="muted">{tr.reason}</span>
                   </li>
                 ))}
               </ol>

@@ -1,7 +1,7 @@
 import shutil
 import time
-from collections.abc import AsyncIterator, Awaitable, Callable
-from contextlib import asynccontextmanager
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
+from contextlib import asynccontextmanager, contextmanager
 
 from fastapi import FastAPI, HTTPException, Request, Response
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
@@ -21,14 +21,32 @@ from app.observability import (
 )
 from app.seed import seed
 
+STARTUP_LOCK_ID = 727274  # arbitrary application-wide key for the PostgreSQL advisory lock
+
+
+@contextmanager
+def startup_lock() -> Iterator[None]:
+    """With several Uvicorn workers, schema creation and seeding must run one worker at a time
+    (concurrent CREATE TABLE crashes with a unique violation). SQLite is single-process, so no lock."""
+    if engine.dialect.name != "postgresql":
+        yield
+        return
+    with engine.connect() as conn:
+        conn.execute(text("SELECT pg_advisory_lock(:k)"), {"k": STARTUP_LOCK_ID})
+        try:
+            yield
+        finally:
+            conn.execute(text("SELECT pg_advisory_unlock(:k)"), {"k": STARTUP_LOCK_ID})
+
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     setup_logging()
-    Base.metadata.create_all(engine)
-    if get_settings().seed_demo_data:
-        with SessionLocal() as db:
-            seed(db)
+    with startup_lock():
+        Base.metadata.create_all(engine)
+        if get_settings().seed_demo_data:
+            with SessionLocal() as db:
+                seed(db)
     yield
 
 

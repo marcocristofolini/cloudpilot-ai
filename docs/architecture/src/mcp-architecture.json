@@ -1,0 +1,161 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "layout": {
+    "mode": "auto"
+  },
+  "meta": {
+    "title": "MCP server \u2014 tools and controls",
+    "output": "docs/architecture/mcp-architecture.html",
+    "quality_profile": "showcase",
+    "locale": "en"
+  },
+  "components": [
+    {
+      "id": "client",
+      "type": "external",
+      "label": "MCP client",
+      "sublabel": "IDE / agent over stdio"
+    },
+    {
+      "id": "srv",
+      "type": "backend",
+      "label": "MCP server",
+      "sublabel": "MCPServer, ToolError"
+    },
+    {
+      "id": "id",
+      "type": "security",
+      "label": "Caller identity",
+      "sublabel": "MCP_USER env, demo"
+    },
+    {
+      "id": "ro",
+      "type": "backend",
+      "label": "Read tools (9)",
+      "sublabel": "catalog, validate, preview, cost, policies"
+    },
+    {
+      "id": "wr",
+      "type": "backend",
+      "label": "Write tool (1)",
+      "sublabel": "create_pull_request"
+    },
+    {
+      "id": "agents",
+      "type": "security",
+      "label": "Agent allowlist",
+      "sublabel": "mcp-readonly / mcp-pr-writer"
+    },
+    {
+      "id": "pipe",
+      "type": "backend",
+      "label": "Pipeline + catalog + policy",
+      "sublabel": "same code as the API"
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "requests, audit"
+    },
+    {
+      "id": "gh",
+      "type": "external",
+      "label": "GitHub App",
+      "sublabel": "optional \u00b7 mock-tested only"
+    },
+    {
+      "id": "aud",
+      "type": "messagebus",
+      "label": "Audit + cp_mcp_calls",
+      "sublabel": "every call recorded"
+    }
+  ],
+  "connections": [
+    {
+      "id": "m1",
+      "from": "client",
+      "to": "srv",
+      "label": "tool call",
+      "variant": "emphasis"
+    },
+    {
+      "id": "m2",
+      "from": "srv",
+      "to": "id",
+      "label": "who is calling",
+      "variant": "security"
+    },
+    {
+      "id": "m3",
+      "from": "srv",
+      "to": "ro",
+      "label": "read-only"
+    },
+    {
+      "id": "m4",
+      "from": "srv",
+      "to": "wr",
+      "label": "approved requests only",
+      "variant": "security"
+    },
+    {
+      "id": "m5",
+      "from": "ro",
+      "to": "pipe",
+      "label": "validate / preview / cost"
+    },
+    {
+      "id": "m6",
+      "from": "wr",
+      "to": "agents",
+      "label": "authorize"
+    },
+    {
+      "id": "m7",
+      "from": "agents",
+      "to": "pipe",
+      "label": "open_pr"
+    },
+    {
+      "id": "m8",
+      "from": "pipe",
+      "to": "db",
+      "label": "SQL"
+    },
+    {
+      "id": "m9",
+      "from": "pipe",
+      "to": "gh",
+      "label": "PR (never merge)",
+      "variant": "dashed"
+    },
+    {
+      "id": "m10",
+      "from": "srv",
+      "to": "aud",
+      "label": "audit",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "10 tools",
+      "items": [
+        "get_service_catalog, get_terraform_modules, validate_terraform, generate_terraform_preview",
+        "estimate_infrastructure_cost, analyze_iam_policy, evaluate_security_policies",
+        "get_deployment_status, get_cloud_compliance_status, create_pull_request"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Limits",
+      "items": [
+        "Expected rejections are ToolError; unexpected errors are masked by the SDK",
+        "PR creation never merges and never applies; identity is demo-only"
+      ]
+    }
+  ]
+}

@@ -2,7 +2,8 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
-import NewRequest, { EXAMPLE } from "./NewRequest";
+import i18n from "./i18n";
+import NewRequest from "./NewRequest";
 import RequestDetail from "./RequestDetail";
 import { ReviewResult } from "./ReviewResult";
 import type { Me, RequestDetail as Detail, Review } from "./types";
@@ -33,7 +34,6 @@ const review = (over: Partial<Review> = {}): Review => ({
   cost,
   explanation: "The plan is BLOCKED by 1 policy violation.",
   explained_by: "deterministic-template",
-  recommendations: [],
   unavailable: ["live AWS state was not inspected"],
   ...over,
 });
@@ -42,7 +42,7 @@ const detail = (over: Partial<Detail> = {}): Detail => ({
   id: "abcdef1234567890",
   state: "Awaiting Approval",
   reason: "human approval required: CP-COST-001",
-  text: EXAMPLE,
+  text: "I need an SQS queue for payment processing.",
   application: "payments-api",
   environment: "dev",
   region: "us-east-1",
@@ -95,7 +95,7 @@ describe("NewRequest", () => {
     await userEvent.click(screen.getByRole("button", { name: "Create request" }));
     await waitFor(() => expect(onCreated).toHaveBeenCalledWith("newid"));
     const post = fetchMock.mock.calls.find(([, i]) => i?.method === "POST")!;
-    expect(JSON.parse(post[1].body)).toEqual({ text: EXAMPLE, application_id: "app1", environment: "staging", region: "us-east-1" });
+    expect(JSON.parse(post[1].body)).toEqual({ text: i18n.t("new.example"), application_id: "app1", environment: "staging", region: "us-east-1" });
     expect(post[1].headers.Authorization).toMatch(/^Bearer demo:/);
   });
 
@@ -206,18 +206,54 @@ describe("RequestDetail", () => {
   });
 });
 
+const apiMock = (user: Me = me("alice", "developer"), extra: Record<string, unknown> = {}) => (url: string) => {
+  const table: Record<string, unknown> = {
+    "/api/demo/users": [{ username: "alice", display_name: "Alice (developer)", role: "developer" }, { username: "bob", display_name: "Bob (approver)", role: "approver" }],
+    "/api/me": user,
+    "/api/applications": [{ id: "app1", name: "payments-api" }],
+    "/api/requests": [],
+    "/api/requests/counts": {},
+    "/api/ai/usage": { usage: [], note: "n" },
+    "/api/finops/report": { team: "payments", monthly_budget_usd: 1000, committed_usd: 0, remaining_usd: 1000, applications: [], note: "demo" },
+    ...extra,
+  };
+  return url in table ? json(table[url]) : json({ detail: `unmocked ${url}` }, 404);
+};
+
 describe("App", () => {
-  it("shows the demo disclaimers and switches identity", async () => {
-    fetchMock.mockImplementation((url: string) => {
-      if (url === "/api/demo/users") return json([{ username: "alice", display_name: "Alice (developer)", role: "developer" }, { username: "bob", display_name: "Bob (approver)", role: "approver" }]);
-      if (url === "/api/me") return json(me("alice", "developer"));
-      return json([{ id: "app1", name: "payments-api" }]);
-    });
+  it("shows the demo disclaimers, opens on the overview and switches identity", async () => {
+    fetchMock.mockImplementation(apiMock());
     render(<App />);
-    expect(screen.getByRole("note")).toHaveTextContent(/not production authentication/);
-    expect(screen.getByRole("note")).toHaveTextContent(/not AWS prices/);
-    await screen.findByRole("form", { name: "New infrastructure request" });
+    expect(screen.getByRole("complementary")).toHaveTextContent(/not production authentication/);
+    expect(screen.getByRole("complementary")).toHaveTextContent(/not AWS prices/);
+    await screen.findByRole("heading", { name: "Overview" });
+    expect(screen.getByRole("button", { name: "Overview" })).toHaveAttribute("aria-current", "page");
     await userEvent.selectOptions(screen.getByLabelText("Demo user"), "bob");
     expect(localStorage.getItem("cp-user")).toBe("bob");
+  });
+
+  it("navigates to the new request form", async () => {
+    fetchMock.mockImplementation(apiMock());
+    render(<App />);
+    await userEvent.click(await screen.findByRole("button", { name: "New request" }));
+    await screen.findByRole("form", { name: "New infrastructure request" });
+  });
+
+  it("overview shows real counts and the approver prompt", async () => {
+    const row = (state: Detail["state"], id: string) => ({ ...detail({ state, id }), transitions: undefined });
+    fetchMock.mockImplementation(apiMock(me("bob", "approver"), { "/api/requests": [row("Awaiting Approval", "a1"), row("Rejected", "r1"), row("Completed", "c1")], "/api/requests/counts": { "Awaiting Approval": 1, Rejected: 1, Completed: 1 } }));
+    render(<App />);
+    expect(await screen.findByText("1 request waiting for your decision")).toBeInTheDocument();
+    const awaiting = screen.getByText("Awaiting approval").closest("div")!;
+    expect(within(awaiting).getByText("1")).toBeInTheDocument();
+  });
+
+  it("approvals page lists only requests awaiting approval", async () => {
+    const row = (state: Detail["state"], id: string, text: string) => ({ ...detail({ state, id, text }), transitions: undefined });
+    fetchMock.mockImplementation(apiMock(me("bob", "approver"), { "/api/requests?state=Awaiting%20Approval": [row("Awaiting Approval", "a1x", "needs a decision")] }));
+    render(<App />);
+    await userEvent.click(await screen.findByRole("button", { name: "Approvals" }));
+    expect(await screen.findByText("needs a decision")).toBeInTheDocument();
+    expect(fetchMock.mock.calls.some(([u]) => String(u).includes("state=Awaiting%20Approval"))).toBe(true);
   });
 });

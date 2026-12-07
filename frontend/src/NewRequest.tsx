@@ -1,11 +1,10 @@
 import { useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { api } from "./api";
-import { ErrorAlert, Loading, useLoad } from "./ui";
-
-export const EXAMPLE =
-  "Preciso de uma fila SQS para processamento de pagamentos, com DLQ, criptografia, retenção de 14 dias e alarmes para backlog elevado.";
+import { ErrorAlert, Loading, PageHeader, useLoad } from "./ui";
 
 export default function NewRequest({ onCreated }: { onCreated: (id: string) => void }) {
+  const { t } = useTranslation();
   const apps = useLoad(api.applications);
   const [text, setText] = useState("");
   const [application, setApplication] = useState("");
@@ -17,15 +16,15 @@ export default function NewRequest({ onCreated }: { onCreated: (id: string) => v
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    const found: typeof errors = {};
-    if (text.trim().length < 10) found.text = "Describe what you need in at least 10 characters.";
-    if (text.length > 4000) found.text = "The request is limited to 4000 characters.";
+    const found: { text?: "errShort" | "errLong"; application?: "errApp" } = {};
+    if (text.trim().length < 10) found.text = "errShort";
+    if (text.length > 4000) found.text = "errLong";
     const app = application || apps.data?.[0]?.id;
-    if (!app) found.application = "Select an application.";
-    setErrors(found);
+    if (!app) found.application = "errApp";
+    setErrors(found); // stored as keys so the messages follow a language switch
+    setApiError(null);
     if (Object.keys(found).length) return;
     setBusy(true);
-    setApiError(null);
     try {
       const r = await api.createRequest({ text: text.trim(), application_id: app!, environment, region });
       onCreated(r.id);
@@ -38,14 +37,10 @@ export default function NewRequest({ onCreated }: { onCreated: (id: string) => v
 
   if (apps.loading) return <Loading what="applications" />;
   return (
-    <form onSubmit={submit} noValidate aria-label="New infrastructure request" className="card">
-      <h2>New infrastructure request</h2>
-      <p className="muted">
-        Describe the infrastructure you need. CloudPilot picks an approved module, generates Terraform, runs policies and a cost
-        estimate, and asks for approval when required. Nothing is provisioned.
-      </p>
+    <form onSubmit={submit} noValidate aria-label={t("new.title")} className="page panel">
+      <PageHeader title={t("new.title")} intro={t("new.intro")} />
       <ErrorAlert message={apps.error ?? apiError} />
-      <label htmlFor="text">What do you need?</label>
+      <label htmlFor="text">{t("new.what")}</label>
       <textarea
         id="text"
         rows={5}
@@ -56,15 +51,15 @@ export default function NewRequest({ onCreated }: { onCreated: (id: string) => v
       />
       {errors.text && (
         <p id="text-err" className="field-error">
-          {errors.text}
+          {t(`new.${errors.text}`)}
         </p>
       )}
-      <button type="button" className="link" onClick={() => setText(EXAMPLE)}>
-        Use the example request (SQS with DLQ)
+      <button type="button" className="link" onClick={() => setText(t("new.example"))}>
+        {t("new.useExample")}
       </button>
       <div className="row">
         <div>
-          <label htmlFor="app">Application</label>
+          <label htmlFor="app">{t("new.application")}</label>
           <select id="app" value={application || apps.data?.[0]?.id || ""} onChange={(e) => setApplication(e.target.value)}>
             {apps.data?.map((a) => (
               <option key={a.id} value={a.id}>
@@ -72,10 +67,10 @@ export default function NewRequest({ onCreated }: { onCreated: (id: string) => v
               </option>
             ))}
           </select>
-          {errors.application && <p className="field-error">{errors.application}</p>}
+          {errors.application && <p className="field-error">{t(`new.${errors.application}`)}</p>}
         </div>
         <div>
-          <label htmlFor="env">Environment</label>
+          <label htmlFor="env">{t("new.environment")}</label>
           <select id="env" value={environment} onChange={(e) => setEnvironment(e.target.value)}>
             <option>dev</option>
             <option>staging</option>
@@ -83,7 +78,7 @@ export default function NewRequest({ onCreated }: { onCreated: (id: string) => v
           </select>
         </div>
         <div>
-          <label htmlFor="region">Region</label>
+          <label htmlFor="region">{t("new.region")}</label>
           <select id="region" value={region} onChange={(e) => setRegion(e.target.value)}>
             <option>us-east-1</option>
             <option>us-west-2</option>
@@ -92,7 +87,7 @@ export default function NewRequest({ onCreated }: { onCreated: (id: string) => v
         </div>
       </div>
       <button type="submit" className="primary" disabled={busy}>
-        {busy ? "Analysing…" : "Create request"}
+        {busy ? t("new.busy") : t("new.submit")}
       </button>
     </form>
   );

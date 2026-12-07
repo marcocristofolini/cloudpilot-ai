@@ -44,7 +44,6 @@ export interface Review {
   cost: Cost;
   explanation: string;
   explained_by: string;
-  recommendations: Cost["recommendations"];
   unavailable: string[];
 }
 
@@ -102,5 +101,31 @@ export interface FinopsReport {
   committed_usd: number;
   remaining_usd: number;
   applications: { application: string; requests: number; monthly_increase_usd: number }[];
+  note: string;
+}
+
+export interface CatalogModule {
+  id: string;
+  name: string;
+  version: string;
+  description: string;
+  resource_type: string;
+  criticality: string;
+  allowed_regions: string[];
+  required_tags: string[];
+  security_rules: string[];
+}
+
+export interface AuditEvent {
+  at: string;
+  actor: string;
+  action: string;
+  resource: string;
+  outcome: string;
+  correlation_id: string | null;
+}
+
+export interface AIUsage {
+  usage: { agent: string; outcome: string; calls: number; tokens: number }[];
   note: string;
 }

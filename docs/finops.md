@@ -14,5 +14,14 @@
 - Report per application: `GET /api/finops/report`.
 - Infracost is only *detected* (`infracost` on PATH); its output is not ingested yet.
 
+## Budget accounting and its concurrency limit
+
+- "Committed" spend is the SQL sum (`SUM(finops.monthly_increase_usd)`) over the team's `Completed` requests.
+  Requests without an estimate, or with an unpriced one, add nothing; they are never counted as 0 USD of known spend.
+- This is **not a hard cap**. The check reads the sum and the request is committed later, so two requests
+  submitted at the same moment can both see the same remaining budget and together exceed it. A hard limit
+  needs an atomic reservation (or a per-team lock around check + commit), which the MVP does not implement.
+- Estimates are demo values (`demo-fixture`), not billing data.
+
 ## Not built
 Idle-resource and drift detection (need AWS inventory/billing data), real price lookup, cost history beyond completed requests.

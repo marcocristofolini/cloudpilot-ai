@@ -1,0 +1,195 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "layout": {
+    "mode": "auto"
+  },
+  "meta": {
+    "title": "AWS deployment — FUTURE REFERENCE, not provisioned",
+    "output": "docs/architecture/aws-deployment-reference.html",
+    "quality_profile": "showcase",
+    "locale": "en"
+  },
+  "components": [
+    {
+      "id": "user",
+      "type": "external",
+      "label": "Developers / approvers",
+      "sublabel": "corporate SSO"
+    },
+    {
+      "id": "oidc",
+      "type": "security",
+      "label": "OIDC provider",
+      "sublabel": "replaces demo auth",
+      "tag": "PLANNED"
+    },
+    {
+      "id": "alb",
+      "type": "cloud",
+      "label": "Application Load Balancer",
+      "sublabel": "HTTPS",
+      "tag": "PLANNED"
+    },
+    {
+      "id": "fe",
+      "type": "cloud",
+      "label": "Portal on S3 + CDN",
+      "sublabel": "static assets",
+      "tag": "PLANNED"
+    },
+    {
+      "id": "ecs",
+      "type": "cloud",
+      "label": "ECS Fargate: API",
+      "sublabel": "same container image",
+      "tag": "PLANNED"
+    },
+    {
+      "id": "rds",
+      "type": "database",
+      "label": "PostgreSQL (RDS)",
+      "sublabel": "persistence",
+      "tag": "PLANNED"
+    },
+    {
+      "id": "iam",
+      "type": "security",
+      "label": "IAM task role",
+      "sublabel": "least privilege, no keys",
+      "tag": "PLANNED"
+    },
+    {
+      "id": "bed",
+      "type": "cloud",
+      "label": "Amazon Bedrock",
+      "sublabel": "via AI Gateway",
+      "tag": "PLANNED"
+    },
+    {
+      "id": "sfn",
+      "type": "messagebus",
+      "label": "Step Functions",
+      "sublabel": "long-running approvals",
+      "tag": "PLANNED"
+    },
+    {
+      "id": "s3",
+      "type": "cloud",
+      "label": "S3",
+      "sublabel": "artifacts / plans",
+      "tag": "PLANNED"
+    },
+    {
+      "id": "otel",
+      "type": "messagebus",
+      "label": "OpenTelemetry collector",
+      "sublabel": "traces + metrics",
+      "tag": "PLANNED"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "AWS region — future reference only",
+      "wraps": [
+        "alb",
+        "fe",
+        "ecs",
+        "rds",
+        "iam",
+        "bed",
+        "sfn",
+        "s3",
+        "otel"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "a1",
+      "from": "user",
+      "to": "oidc",
+      "label": "sign in",
+      "variant": "security"
+    },
+    {
+      "id": "a2",
+      "from": "user",
+      "to": "alb",
+      "label": "HTTPS",
+      "variant": "emphasis"
+    },
+    {
+      "id": "a3",
+      "from": "alb",
+      "to": "ecs",
+      "label": "/api"
+    },
+    {
+      "id": "a4",
+      "from": "alb",
+      "to": "fe",
+      "label": "static",
+      "variant": "dashed"
+    },
+    {
+      "id": "a5",
+      "from": "ecs",
+      "to": "rds",
+      "label": "SQL"
+    },
+    {
+      "id": "a6",
+      "from": "ecs",
+      "to": "iam",
+      "label": "assume",
+      "variant": "security"
+    },
+    {
+      "id": "a7",
+      "from": "iam",
+      "to": "bed",
+      "label": "invoke model",
+      "variant": "security"
+    },
+    {
+      "id": "a8",
+      "from": "ecs",
+      "to": "sfn",
+      "label": "start approval",
+      "variant": "dashed"
+    },
+    {
+      "id": "a9",
+      "from": "ecs",
+      "to": "s3",
+      "label": "plans",
+      "variant": "dashed"
+    },
+    {
+      "id": "a10",
+      "from": "ecs",
+      "to": "otel",
+      "label": "OTLP",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Not built",
+      "items": [
+        "Nothing here is provisioned and no Terraform for it exists in this repo",
+        "OIDC, Step Functions and ECS deployment are planned, not implemented"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Today",
+      "items": [
+        "Local Docker Compose only; see System architecture for what exists"
+      ]
+    }
+  ]
+}

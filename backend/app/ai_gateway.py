@@ -6,6 +6,7 @@ The gateway never lets a model decide security outcomes; it only returns text.
 """
 
 import json
+import logging
 import threading
 import time
 from collections import defaultdict, deque
@@ -25,6 +26,8 @@ from app.config import get_settings
 from app.models import AIUsage, Team
 from app.observability import AI_CALLS, AI_LATENCY, AI_TOKENS, tracer
 from app.providers import (
+    BEDROCK_CONNECT_TIMEOUT_S,
+    BEDROCK_READ_TIMEOUT_S,
     BedrockProvider,
     LLMRequest,
     LocalProvider,
@@ -33,6 +36,8 @@ from app.providers import (
     estimate_tokens,
 )
 from app.safety import MAX_PROMPT_CHARS, looks_like_injection, redact
+
+log = logging.getLogger(__name__)
 
 READ_TOOLS = frozenset({
     "get_service_catalog", "get_terraform_modules", "validate_terraform",
@@ -64,9 +69,10 @@ AGENTS: dict[str, Agent] = {
 
 
 class GatewayError(Exception):
-    def __init__(self, code: str, message: str, status: int = 422) -> None:
-        super().__init__(message)
+    def __init__(self, code: str, message: str, status: int = 422, detail: str | None = None) -> None:
+        super().__init__(message)  # safe to show to the caller
         self.code, self.status = code, status
+        self.detail = detail  # internal only: stored in ai_usage.error and logs, never returned by the API
 
 
 class Intent(BaseModel):
@@ -88,9 +94,15 @@ class GatewayResult:
     cost_usd: float | None
 
 
+# Python cannot cancel a thread that is already running, so a gateway timeout only stops *waiting*: the worker
+# thread stays busy until the provider's own network timeout fires. Keep this above that limit (+ a small
+# margin) so a slow call frees its thread by itself instead of piling up behind the semaphore.
+DEFAULT_TIMEOUT_S = BEDROCK_CONNECT_TIMEOUT_S + BEDROCK_READ_TIMEOUT_S + 5
+
+
 class Gateway:
     def __init__(self, providers: dict[str, Any] | None = None, *, max_concurrent: int = 4,
-                 timeout_s: float = 20.0, max_retries: int = 1) -> None:
+                 timeout_s: float = DEFAULT_TIMEOUT_S, max_retries: int = 1) -> None:
         s = get_settings()
         self.providers = providers or {"local": LocalProvider()}
         if providers is None and s.bedrock_enabled:
@@ -165,7 +177,8 @@ class Gateway:
                 except Exception as e:  # noqa: BLE001 - ProviderUnavailable or any unexpected provider crash
                     last = e
                     break
-        raise GatewayError("provider_unavailable", f"all allowed models failed: {last}", 503)
+        raise GatewayError("provider_unavailable", "the AI provider failed to answer", 503,
+                           detail=f"{type(last).__name__}: {last}")
 
     # -- entry point -----------------------------------------------------------------------
     def call(self, db: Session, *, user: str, team: Team, agent_name: str, operation: str,
@@ -180,7 +193,9 @@ class Gateway:
                 span.set_attribute("agent", agent_name)
                 if agent is None or operation not in agent.operations:
                     raise GatewayError("agent_not_authorized", f"agent {agent_name!r} may not perform {operation!r}", 403)
-                if len(untrusted) > MAX_PROMPT_CHARS:
+                # The character cap protects against oversized *user* text. `explain` sends server-built
+                # evidence, which is bounded by the agent's token limit instead (checked below).
+                if operation == "interpret" and len(untrusted) > MAX_PROMPT_CHARS:
                     raise GatewayError("prompt_too_large", f"input exceeds {MAX_PROMPT_CHARS} characters")
                 if operation == "interpret" and looks_like_injection(untrusted):
                     raise GatewayError("prompt_injection_suspected", "input looks like an attempt to override instructions")
@@ -214,7 +229,10 @@ class Gateway:
                 return GatewayResult(resp.text, model, usage.provider, resp.input_tokens,
                                      resp.output_tokens, resp.estimated, cost)
         except GatewayError as e:
-            usage.outcome, usage.error = f"blocked:{e.code}" if e.status != 503 else f"failed:{e.code}", str(e)
+            usage.outcome = f"blocked:{e.code}" if e.status != 503 else f"failed:{e.code}"
+            usage.error = e.detail or str(e)
+            if e.detail:
+                log.warning("ai gateway %s failed: %s", agent_name, e.detail)
             raise
         finally:
             usage.latency_ms = int((time.monotonic() - started) * 1000)
