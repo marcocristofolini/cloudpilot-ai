@@ -55,6 +55,15 @@ Este é um MVP / projeto de portfólio, **não um serviço de produção**. Leia
 
 *Arquitetura do sistema, gerada com o [Archify](https://github.com/tt-a1i/archify) a partir do código. Amazon Bedrock e GitHub são opcionais e nunca foram executados contra os serviços reais; o Conftest é apenas ferramenta de CI. Versão interativa: [system-architecture.html](docs/architecture/system-architecture.html) (abra localmente).*
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/architecture/infrastructure-request-flow.dark.svg">
+    <img src="docs/architecture/infrastructure-request-flow.light.svg" alt="Fluxo de solicitação de infraestrutura: desenvolvedor, portal e API, AI Gateway, allowlist do catálogo, Terraform, motor de políticas, FinOps, aprovação humana, depois Completed com pull request ou Rejected" width="100%">
+  </picture>
+</p>
+
+*Fluxo da solicitação. A allowlist do catálogo e o motor de políticas decidem; o AI Gateway apenas interpreta o texto. Uma revisão limpa é aprovada automaticamente; caso contrário, um aprovador humano (mesmo time, não o solicitante) decide. `Completed` significa que um pull request foi aberto, nunca que algo foi implantado. Versão interativa: [infrastructure-request-flow.html](docs/architecture/infrastructure-request-flow.html).*
+
 Um único processo de backend contém todos os módulos (sem microsserviços): `catalog`, `terraform`, `policy`, `finops`, `reviewer`, `ai_gateway`, `providers`, `workflow`, `pipeline`, `github`, `mcp_server`. Texto: [docs/architecture.md](docs/architecture.md).
 
 Seis diagramas interativos (gerados com o Archify a partir do código) estão em [docs/architecture/](docs/architecture/): arquitetura do sistema, fluxo de solicitação de infraestrutura, AI Gateway, revisão de Terraform, MCP e uma referência **futura** de deploy na AWS (não construída). São arquivos HTML independentes: clone o repositório e abra no navegador (o GitHub só exibe o código-fonte). Veja [docs/architecture/README.md](docs/architecture/README.md).
