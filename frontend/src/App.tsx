@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import AIGateway from "./AIGateway";
 import Approvals from "./Approvals";
@@ -29,6 +29,14 @@ export default function App() {
   const [user, setUserState] = useState(getUser());
   const users = useLoad(api.users);
   const me = useLoad(api.me, [user]);
+  // A single-page app does not reload on navigation, so move focus to the new content: keyboard and
+  // screen-reader users otherwise stay on the nav button and get no sign that the page changed.
+  const viewKey = view.name === "detail" ? `detail:${view.id}` : view.name;
+  const firstRender = useRef(true);
+  useEffect(() => {
+    if (firstRender.current) firstRender.current = false;
+    else document.getElementById("main")?.focus();
+  }, [viewKey]);
   const lang: Language = i18n.resolvedLanguage === "en" ? "en" : "pt-BR";
 
   const switchUser = (u: string) => {
@@ -44,9 +52,9 @@ export default function App() {
       <a href="#main" className="skip">
         {t("app.skip")}
       </a>
-      <aside className="side">
+      <header className="side">
         <div className="brand">
-          <h1>{t("app.name")}</h1>
+          <p className="name">{t("app.name")}</p>
           <p className="muted">{t("app.tagline")}</p>
         </div>
         <nav aria-label={t("app.navLabel")}>
@@ -80,11 +88,11 @@ export default function App() {
             ))}
           </select>
         </div>
-      </aside>
+      </header>
       <div className="content">
-        <div className="banner" role="note">
+        <aside className="banner" aria-label={t("app.demoNoticeLabel")}>
           {t("app.demoBanner")}
-        </div>
+        </aside>
         <main id="main" tabIndex={-1}>
           <ErrorAlert message={users.error ?? me.error} />
           {me.loading && <Loading what="session" />}

@@ -129,7 +129,7 @@ def _decide(request_id: str, body: Decision, approve: bool, user: User, db: Sess
         return serialize(db, pipeline.decide(db, req, user, approve=approve, comment=body.comment))
     except workflow.WorkflowError as e:
         audit(db, actor=user.username, team_id=user.team_id, action="approval.denied", resource=f"request/{req.id}",
-              outcome=str(e))
+              outcome="denied", detail={"reason": str(e)})  # outcome is varchar(64); the message can be longer
         raise HTTPException(e.status, str(e)) from e
 
 

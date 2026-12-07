@@ -21,7 +21,7 @@
     "noteDemoData": "Demo data",
     "unreachable": "Cannot reach the CloudPilot API. Is the backend running?",
     "httpFailed": "Request failed (HTTP {{status}})",
-    "retry": "Retry"
+    "demoNoticeLabel": "Demo notice"
   },
   "nav": {
     "overview": "Overview",
@@ -66,7 +66,6 @@
     "recent": "Recent requests",
     "noRequests": "No requests yet.",
     "createFirst": "Create the first request",
-    "open": "Open",
     "awaitingHint": "Need a decision from an approver of your team.",
     "needsYou_one": "{{count}} request waiting for your decision",
     "needsYou_other": "{{count}} requests waiting for your decision",
@@ -97,8 +96,7 @@
     "state": "State",
     "risk": "Risk",
     "cost": "Est. monthly change (demo)",
-    "requester": "Requester",
-    "openAria": "Open request {{id}}"
+    "requester": "Requester"
   },
   "detail": {
     "title": "Request {{id}}",
@@ -116,12 +114,8 @@
     "interpretation": "Interpretation",
     "module": "Module",
     "parameters": "Parameters",
-    "environment": "Environment",
-    "region": "Region",
-    "application": "Application",
     "noModule": "No approved module was selected.",
     "validation": "Terraform validation",
-    "validationSkipped": "skipped ({{reason}})",
     "nextAwaiting": "Next step: an approver from your team (other than the requester) must approve or reject.",
     "rejected": "Rejected: {{reason}}",
     "completed": "Preparation and validation are finished. <strong>Nothing was provisioned</strong> — “Completed” never means deployed.",
@@ -142,7 +136,10 @@
     "approve": "Approve",
     "reject": "Reject",
     "by": "by {{actor}} ({{kind}})",
-    "notFound": "Request not found"
+    "notFound": "Request not found",
+    "requester": "Requester",
+    "riskLabel": "Risk",
+    "estimate": "Est. monthly change (demo)"
   },
   "review": {
     "title": "Terraform plan reviewer",
@@ -225,8 +222,7 @@
     "title": "Approvals",
     "intro": "Requests waiting for a human decision. You cannot decide your own requests.",
     "empty": "Nothing is waiting for approval.",
-    "caption": "Requests awaiting approval",
-    "review": "Review and decide"
+    "caption": "Requests awaiting approval"
   },
   "ai": {
     "title": "AI Gateway",
@@ -237,12 +233,7 @@
     "calls": "Calls",
     "tokens": "Tokens",
     "empty": "No AI calls yet.",
-    "note": "Local-provider token counts are estimates (chars/4); local cost is 0 by definition.",
-    "outcomes": {
-      "ok": "ok",
-      "failed": "failed",
-      "blocked": "blocked"
-    }
+    "note": "Local-provider token counts are estimates (chars/4); local cost is 0 by definition."
   },
   "audit": {
     "title": "Audit trail",

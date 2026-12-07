@@ -7,13 +7,13 @@ export default function Catalog() {
   const { data, error, loading } = useLoad(api.catalog);
   if (loading) return <Loading what="catalog" />;
   return (
-    <div className="card">
+    <div className="page">
       <PageHeader title={t("catalog.title")} intro={t("catalog.intro")} />
       <ErrorAlert message={error} />
       <div className="grid">
         {data?.map((m) => (
           <article key={m.id} className="module" aria-labelledby={`m-${m.id}`}>
-            <h3 id={`m-${m.id}`}>{m.name}</h3>
+            <h2 id={`m-${m.id}`}>{m.name}</h2>
             <p className="muted">
               <code>{m.id}</code> · {t("catalog.version")} {m.version}
             </p>
@@ -28,7 +28,7 @@ export default function Catalog() {
               <dt>{t("catalog.tags")}</dt>
               <dd>{m.required_tags.join(", ")}</dd>
             </dl>
-            <h4>{t("catalog.rules")}</h4>
+            <h3>{t("catalog.rules")}</h3>
             <ul>
               {m.security_rules.map((r) => (
                 <li key={r}>{r}</li>

@@ -157,6 +157,8 @@ Catalog allowlist + `extra="forbid"` parameters + Rego + human approval. The pol
 - **Terraform PR Reviewer:** parses `terraform show -json`, labels the source (*fixture*, *user-supplied plan*, *synthetic preview*) and lists what is unavailable.
 - **FinOps:** [docs/finops.md](docs/finops.md). The budget is summed in SQL over `Completed` requests; **it is not a hard cap**, so concurrent submissions can exceed it.
 - **MCP:** [docs/mcp.md](docs/mcp.md).
+- **Accessibility:** [docs/accessibility.md](docs/accessibility.md). axe-clean in a real browser; **no screen reader was tested**.
+- **Not verified against real services:** Bedrock, the GitHub App and sustained multi-worker load; see [docs/operations.md](docs/operations.md#not-verified-against-real-services).
 - **Observability / SLOs:** [docs/operations.md](docs/operations.md).
 
 ## Limitations

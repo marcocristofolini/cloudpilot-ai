@@ -39,9 +39,9 @@ export default function Reviewer() {
   const message = error === "badJson" || error === "pick" ? t(`review.${error}`) : error;
 
   return (
-    <div className="card">
+    <div className="page">
       <PageHeader title={t("review.title")} intro={<Trans i18nKey="review.intro" components={{ code: <code /> }} />} />
-      <form onSubmit={run} aria-label={t("review.form")}>
+      <form onSubmit={run} aria-label={t("review.form")} className="panel">
         <label htmlFor="fixture">{t("review.fixture")}</label>
         <select id="fixture" value={fixture || fixtures.data?.[0] || ""} onChange={(e) => setFixture(e.target.value)}>
           {fixtures.data?.map((f) => (

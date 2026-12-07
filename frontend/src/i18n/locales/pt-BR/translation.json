@@ -21,7 +21,7 @@
     "noteDemoData": "Dados de demonstração",
     "unreachable": "Não foi possível acessar a API do CloudPilot. O backend está em execução?",
     "httpFailed": "A requisição falhou (HTTP {{status}})",
-    "retry": "Tentar novamente"
+    "demoNoticeLabel": "Aviso de demonstração"
   },
   "nav": {
     "overview": "Visão geral",
@@ -66,7 +66,6 @@
     "recent": "Solicitações recentes",
     "noRequests": "Nenhuma solicitação ainda.",
     "createFirst": "Criar a primeira solicitação",
-    "open": "Abrir",
     "awaitingHint": "Precisam da decisão de um aprovador da sua equipe.",
     "needsYou_one": "{{count}} solicitação aguardando sua decisão",
     "needsYou_other": "{{count}} solicitações aguardando sua decisão",
@@ -97,8 +96,7 @@
     "state": "Estado",
     "risk": "Risco",
     "cost": "Variação mensal est. (demo)",
-    "requester": "Solicitante",
-    "openAria": "Abrir solicitação {{id}}"
+    "requester": "Solicitante"
   },
   "detail": {
     "title": "Solicitação {{id}}",
@@ -116,12 +114,8 @@
     "interpretation": "Interpretação",
     "module": "Módulo",
     "parameters": "Parâmetros",
-    "environment": "Ambiente",
-    "region": "Região",
-    "application": "Aplicação",
     "noModule": "Nenhum módulo aprovado foi selecionado.",
     "validation": "Validação do Terraform",
-    "validationSkipped": "ignorada ({{reason}})",
     "nextAwaiting": "Próximo passo: um aprovador da sua equipe (que não seja o solicitante) precisa aprovar ou rejeitar.",
     "rejected": "Rejeitada: {{reason}}",
     "completed": "A preparação e a validação terminaram. <strong>Nada foi provisionado</strong> — “Concluída” nunca significa implantada.",
@@ -142,7 +136,10 @@
     "approve": "Aprovar",
     "reject": "Rejeitar",
     "by": "por {{actor}} ({{kind}})",
-    "notFound": "Solicitação não encontrada"
+    "notFound": "Solicitação não encontrada",
+    "requester": "Solicitante",
+    "riskLabel": "Risco",
+    "estimate": "Variação mensal est. (demo)"
   },
   "review": {
     "title": "Revisor de plano do Terraform",
@@ -225,8 +222,7 @@
     "title": "Aprovações",
     "intro": "Solicitações aguardando uma decisão humana. Você não pode decidir as suas próprias solicitações.",
     "empty": "Nada está aguardando aprovação.",
-    "caption": "Solicitações aguardando aprovação",
-    "review": "Revisar e decidir"
+    "caption": "Solicitações aguardando aprovação"
   },
   "ai": {
     "title": "AI Gateway",
@@ -237,12 +233,7 @@
     "calls": "Chamadas",
     "tokens": "Tokens",
     "empty": "Nenhuma chamada de IA ainda.",
-    "note": "As contagens de tokens do provider local são estimativas (caracteres/4); o custo local é 0 por definição.",
-    "outcomes": {
-      "ok": "ok",
-      "failed": "falhou",
-      "blocked": "bloqueada"
-    }
+    "note": "As contagens de tokens do provider local são estimativas (caracteres/4); o custo local é 0 por definição."
   },
   "audit": {
     "title": "Trilha de auditoria",

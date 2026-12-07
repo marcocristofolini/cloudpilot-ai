@@ -70,7 +70,7 @@ describe("language selection", () => {
     expect(await screen.findByRole("heading", { name: "Overview" })).toBeInTheDocument();
     await userEvent.selectOptions(screen.getByLabelText("Language"), "pt-BR");
     expect(await screen.findByRole("heading", { name: "Visão geral" })).toBeInTheDocument();
-    expect(screen.getByRole("note")).toHaveTextContent(/não são autenticação de produção/);
+    expect(screen.getByRole("complementary")).toHaveTextContent(/não são autenticação de produção/);
     expect(document.documentElement.lang).toBe("pt-BR");
   });
 

@@ -19,7 +19,7 @@ export default function Overview({ onOpen, onNew, onApprovals, canApprove }: { o
   const aiCalls = ai.data?.usage.reduce((n, u) => n + u.calls, 0);
   const aiFailed = ai.data?.usage.filter((u) => u.outcome.startsWith("failed")).reduce((n, u) => n + u.calls, 0);
   return (
-    <div className="card">
+    <div className="page">
       <PageHeader title={t("overview.title")} intro={t("overview.intro")} />
       <ErrorAlert message={reqs.error ?? counts.error ?? ai.error ?? fin.error} />
       {canApprove && awaiting > 0 && (
@@ -37,7 +37,7 @@ export default function Overview({ onOpen, onNew, onApprovals, canApprove }: { o
         <Stat label={t("overview.aiCalls")} value={aiCalls === undefined ? "…" : formatNumber(aiCalls)} />
         <Stat label={t("overview.aiFailures")} value={aiFailed === undefined ? "…" : formatNumber(aiFailed)} tone={aiFailed ? "bad" : undefined} />
       </dl>
-      <h3>{t("overview.recent")}</h3>
+      <h2>{t("overview.recent")}</h2>
       {rows.length === 0 ? (
         <EmptyState action={<button className="primary" onClick={onNew}>{t("overview.createFirst")}</button>}>{t("overview.noRequests")}</EmptyState>
       ) : (

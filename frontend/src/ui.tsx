@@ -39,11 +39,21 @@ export function PageHeader({ title, intro, actions }: { title: string; intro?: R
   return (
     <header className="page-head">
       <div>
-        <h2>{title}</h2>
+        <h1>{title}</h1>
         {intro && <p className="muted">{intro}</p>}
       </div>
       {actions}
     </header>
+  );
+}
+
+/** Scrollable table container. Keyboard users need focus on it to scroll (WCAG 2.1.1), so it is focusable and named. */
+export function TableWrap({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- scrollable region must be keyboard reachable
+    <div className="table-wrap" role="region" aria-label={label} tabIndex={0}>
+      {children}
+    </div>
   );
 }
 
@@ -71,7 +81,7 @@ export function Stat({ label, value, hint, tone }: { label: string; value: React
     <div className={`stat ${tone ? `stat-${tone}` : ""}`}>
       <dt>{label}</dt>
       <dd>{value}</dd>
-      {hint && <p className="muted">{hint}</p>}
+      {hint && <dd className="muted hint">{hint}</dd>}
     </div>
   );
 }

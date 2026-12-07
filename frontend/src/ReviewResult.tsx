@@ -1,14 +1,14 @@
 import { useTranslation } from "react-i18next";
 import type { Cost, Finding, Review } from "./types";
-import { Badge, Usd } from "./ui";
+import { Badge, Usd, TableWrap } from "./ui";
 
 function Findings({ title, items }: { title: string; items: Finding[] }) {
   const { t } = useTranslation();
   if (items.length === 0) return null;
   return (
-    <section aria-label={title}>
-      <h4>{title}</h4>
-      <div className="table-wrap">
+    <section>
+      <h2>{title}</h2>
+      <TableWrap label={title}>
         <table>
           <caption className="sr-only">{title}</caption>
           <thead>
@@ -42,7 +42,7 @@ function Findings({ title, items }: { title: string; items: Finding[] }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </TableWrap>
     </section>
   );
 }
@@ -56,7 +56,7 @@ export function CostView({ cost }: { cost: Cost }) {
         {t("cost.monthly")} <strong><Usd v={cost.monthly_increase_usd} /></strong>{" "}
         {!cost.complete && <Badge kind="medium">{t("cost.incomplete", { list: cost.unpriced.join(", ") })}</Badge>}
       </p>
-      <div className="table-wrap">
+      <TableWrap label={t("cost.caption")}>
         <table>
           <caption className="sr-only">{t("cost.caption")}</caption>
           <thead>
@@ -80,10 +80,10 @@ export function CostView({ cost }: { cost: Cost }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </TableWrap>
       {cost.recommendations.length > 0 && (
         <>
-          <h4>{t("cost.recommendations")}</h4>
+          <h2>{t("cost.recommendations")}</h2>
           <ul>
             {cost.recommendations.map((r) => (
               <li key={r.resource + r.recommendation}>
@@ -114,7 +114,7 @@ export function ReviewResult({ review }: { review: Review }) {
       </p>
       <p>{t("review.operations", c)}</p>
       {review.changes.length > 0 && (
-        <div className="table-wrap">
+        <TableWrap label={t("review.affected")}>
           <table>
             <caption className="sr-only">{t("review.affected")}</caption>
             <thead>
@@ -136,7 +136,7 @@ export function ReviewResult({ review }: { review: Review }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableWrap>
       )}
       <Findings title={t("review.violations")} items={review.violations} />
       <Findings title={t("review.approvals")} items={review.approvals} />
@@ -144,11 +144,11 @@ export function ReviewResult({ review }: { review: Review }) {
       {review.approvals_required.length > 0 && (
         <p>{t("review.approvalsNeeded", { list: review.approvals_required.map((a) => `${a.kind} (${a.reason})`).join("; ") })}</p>
       )}
-      <h4>{t("review.cost")}</h4>
+      <h2>{t("review.cost")}</h2>
       <CostView cost={review.cost} />
       {review.unavailable.length > 0 && (
         <>
-          <h4>{t("review.unavailable")}</h4>
+          <h2>{t("review.unavailable")}</h2>
           <ul>
             {review.unavailable.map((u) => (
               <li key={u}>{u}</li>

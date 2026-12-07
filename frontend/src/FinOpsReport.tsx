@@ -1,13 +1,13 @@
 import { useTranslation } from "react-i18next";
 import { api } from "./api";
-import { EmptyState, ErrorAlert, Loading, PageHeader, Stat, Usd, useLoad } from "./ui";
+import { EmptyState, ErrorAlert, Loading, PageHeader, Stat, Usd, useLoad, TableWrap } from "./ui";
 
 export default function FinOpsReport() {
   const { t } = useTranslation();
   const { data, error, loading } = useLoad(api.finopsReport);
   if (loading) return <Loading what="report" />;
   return (
-    <div className="card">
+    <div className="page">
       <PageHeader title={t("finops.title", { team: data?.team ?? "" })} />
       <ErrorAlert message={error} />
       {data && (
@@ -22,7 +22,7 @@ export default function FinOpsReport() {
           {data.applications.length === 0 ? (
             <EmptyState>{t("finops.empty")}</EmptyState>
           ) : (
-            <div className="table-wrap">
+            <TableWrap label={t("finops.caption")}>
               <table>
                 <caption className="sr-only">{t("finops.caption")}</caption>
                 <thead>
@@ -44,7 +44,7 @@ export default function FinOpsReport() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableWrap>
           )}
         </>
       )}

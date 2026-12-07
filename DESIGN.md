@@ -18,7 +18,7 @@ Mode: **Operate** (a task UI for developers and approvers). Scanability and cons
 | Sidebar | `--side-bg` `--side-fg` | #101a28 / #dbe4f0 |
 | Focus | outline | 3px #ffb000, 2px offset, on every `:focus-visible` |
 | Spacing | `--s1…--s6` | 4px scale (.25–2rem) |
-| Type | system UI stack; mono for ids, codes and Terraform | base 15px/1.5, h2 1.35rem |
+| Type | system UI stack; mono for ids, codes and Terraform | base 15px/1.5, h1 1.6rem, h2 1.15rem |
 
 ## Layout and navigation
 - Desktop: fixed 15rem sidebar (Work: Overview, New request, Requests, Approvals · Governance: Catalog, Plan reviewer, FinOps, AI Gateway, Audit trail) + content column (max 72rem).
@@ -31,9 +31,7 @@ Forms use visible `<label>`s, with `aria-invalid` + `aria-describedby` for error
 Not built (YAGNI): modal dialogs, skeleton loaders, charts, a Team Settings page. Approvals use inline controls; loading is a polite status line. MCP tools are documented in `docs/mcp.md`, not shown in the UI.
 
 ## Accessibility
-Done: landmarks (`aside`, `nav`, `main`, banner `role="note"`), `aria-current="page"` on nav, table captions, `<html lang>` synced to the language, everything keyboard-reachable, visible focus ring, reduced-motion media query, text in every status badge.
-Verified by rendering at 1440, 820 and 390 px in pt-BR and en with no console errors. That pass found and fixed a nav hover contrast bug.
-Not done: screen-reader testing with real assistive technology, an automated axe run, measured contrast ratios.
+Details, method and open items: [docs/accessibility.md](docs/accessibility.md). Summary: axe-core (WCAG 2.2 A/AA + best practices) reports no violations in a real browser across all pages, both languages, desktop and mobile; the same rules run in CI under jsdom (without contrast). Keyboard order, focus ring and focus-on-navigation were checked. **Not done: screen-reader testing with real assistive technology**, zoom/reflow and forced-colors checks.
 
 ## Internationalisation
 `pt-BR` (default fallback) and `en`. Catalogs: `src/i18n/locales/*/translation.json`, kept in key parity by a test. Number, currency and date formats use `Intl`. USD stays USD in both languages. Technical identifiers (API states, rule codes, module ids, MCP/Terraform names) are never translated.

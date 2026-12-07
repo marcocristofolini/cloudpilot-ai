@@ -350,3 +350,19 @@ def test_pr_crash_still_completes_the_request(client, db, payments, submit, monk
     rid = submit("alice", SQS_TEXT).json()["id"]
     r = client.post(f"/api/requests/{rid}/approve", json={}, headers=auth("bob")).json()
     assert r["state"] == "Completed" and r["pr"]["status"] == "failed" and "bad private key" not in str(r["pr"])
+
+
+def test_losing_a_concurrent_decision_is_a_409_with_a_short_audit_outcome(client, db, payments, submit, monkeypatch):
+    """A compare-and-set conflict message is longer than the 64-char audit.outcome column (PostgreSQL enforces it)."""
+    from app import pipeline
+
+    def lost(*a, **k):
+        raise workflow.WorkflowError("request is no longer Awaiting Approval (now Approved); reload and retry")
+
+    monkeypatch.setattr(pipeline, "decide", lost)
+    make_approval_needed(db, payments)
+    rid = submit("alice", SQS_TEXT).json()["id"]
+    r = client.post(f"/api/requests/{rid}/approve", json={}, headers=auth("bob"))
+    assert r.status_code == 409
+    row = db.scalars(select(AuditLog).where(AuditLog.resource == f"request/{rid}", AuditLog.action == "approval.denied")).one()
+    assert row.outcome == "denied" and "no longer Awaiting Approval" in str(row.detail)

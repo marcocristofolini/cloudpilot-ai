@@ -1,12 +1,12 @@
 import { useTranslation } from "react-i18next";
 import type { RequestSummary } from "./types";
-import { Badge, Usd } from "./ui";
+import { Badge, Usd, TableWrap } from "./ui";
 
 /** Shared by Requests, Approvals and Overview. */
 export function RequestTable({ rows, onOpen, caption }: { rows: RequestSummary[]; onOpen: (id: string) => void; caption: string }) {
   const { t } = useTranslation();
   return (
-    <div className="table-wrap">
+    <TableWrap label={caption}>
       <table>
         <caption className="sr-only">{caption}</caption>
         <thead>
@@ -24,8 +24,9 @@ export function RequestTable({ rows, onOpen, caption }: { rows: RequestSummary[]
           {rows.map((r) => (
             <tr key={r.id}>
               <td>
-                <button className="link" onClick={() => onOpen(r.id)} aria-label={t("requests.openAria", { id: r.id.slice(0, 8) })}>
+                <button className="link" onClick={() => onOpen(r.id)}>
                   {r.text.length > 60 ? `${r.text.slice(0, 60)}…` : r.text}
+                  <span className="sr-only"> ({r.id.slice(0, 8)})</span>
                 </button>
               </td>
               <td>{r.application}</td>
@@ -42,6 +43,6 @@ export function RequestTable({ rows, onOpen, caption }: { rows: RequestSummary[]
           ))}
         </tbody>
       </table>
-    </div>
+    </TableWrap>
   );
 }

@@ -37,7 +37,7 @@ export default function NewRequest({ onCreated }: { onCreated: (id: string) => v
 
   if (apps.loading) return <Loading what="applications" />;
   return (
-    <form onSubmit={submit} noValidate aria-label={t("new.title")} className="card">
+    <form onSubmit={submit} noValidate aria-label={t("new.title")} className="page panel">
       <PageHeader title={t("new.title")} intro={t("new.intro")} />
       <ErrorAlert message={apps.error ?? apiError} />
       <label htmlFor="text">{t("new.what")}</label>

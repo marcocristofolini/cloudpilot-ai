@@ -1,19 +1,19 @@
 import { useTranslation } from "react-i18next";
 import { api } from "./api";
 import { formatDateTime } from "./i18n";
-import { EmptyState, ErrorAlert, Loading, PageHeader, useLoad } from "./ui";
+import { EmptyState, ErrorAlert, Loading, PageHeader, useLoad, TableWrap } from "./ui";
 
 export default function Audit() {
   const { t } = useTranslation();
   const { data, error, loading } = useLoad(api.audit);
   if (loading) return <Loading what="audit" />;
   return (
-    <div className="card">
+    <div className="page">
       <PageHeader title={t("audit.title")} intro={t("audit.intro")} />
       <ErrorAlert message={error} />
       {data?.length === 0 && <EmptyState>{t("audit.empty")}</EmptyState>}
       {data && data.length > 0 && (
-        <div className="table-wrap">
+        <TableWrap label={t("audit.caption")}>
           <table>
             <caption className="sr-only">{t("audit.caption")}</caption>
             <thead>
@@ -37,7 +37,7 @@ export default function Audit() {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableWrap>
       )}
     </div>
   );

@@ -8,7 +8,7 @@ export default function Requests({ onOpen }: { onOpen: (id: string) => void }) {
   const { data, error, loading } = useLoad(api.listRequests);
   if (loading) return <Loading what="requests" />;
   return (
-    <div className="card">
+    <div className="page">
       <PageHeader title={t("requests.title")} />
       <ErrorAlert message={error} />
       {data?.length === 0 && <EmptyState>{t("requests.empty")}</EmptyState>}

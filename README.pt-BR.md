@@ -157,6 +157,8 @@ Allowlist do catálogo + parâmetros `extra="forbid"` + Rego + aprovação human
 - **Revisor de PR do Terraform:** analisa `terraform show -json`, rotula a origem (*exemplo*, *plano enviado pelo usuário*, *prévia sintética*) e lista o que não está disponível.
 - **FinOps:** [docs/finops.md](docs/finops.md). O orçamento é somado em SQL sobre as solicitações `Completed`; **não é um limite rígido**, portanto envios simultâneos podem ultrapassá-lo.
 - **MCP:** [docs/mcp.md](docs/mcp.md).
+- **Acessibilidade:** [docs/accessibility.md](docs/accessibility.md) (em inglês). Sem violações no axe em navegador real; **nenhum leitor de tela foi testado**.
+- **Não verificado contra serviços reais:** Bedrock, GitHub App e carga sustentada com vários workers; veja [docs/operations.md](docs/operations.md#not-verified-against-real-services) (em inglês).
 - **Observabilidade / SLOs:** [docs/operations.md](docs/operations.md).
 
 ## Limitações

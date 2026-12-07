@@ -4,7 +4,7 @@ import { api } from "./api";
 import { formatDateTime } from "./i18n";
 import { CostView, ReviewResult } from "./ReviewResult";
 import type { Me, RequestDetail as Detail } from "./types";
-import { Badge, ErrorAlert, Loading, Tabs, useLoad } from "./ui";
+import { Badge, ErrorAlert, Loading, TableWrap, Tabs, Usd, useLoad } from "./ui";
 
 function NextStep({ r }: { r: Detail }) {
   const { t } = useTranslation();
@@ -51,9 +51,16 @@ function ApprovalPanel({ r, me, onDone }: { r: Detail; me: Me; onDone: () => voi
   const canDecide = r.state === "Awaiting Approval" && me.role === "approver" && me.username !== r.requester;
   return (
     <div>
-      <p>
-        {t("detail.stateLabel")} <Badge kind={r.state} />
-      </p>
+      <dl className="facts">
+        <dt>{t("detail.stateLabel")}</dt>
+        <dd><Badge kind={r.state} /></dd>
+        <dt>{t("detail.requester")}</dt>
+        <dd>{r.requester}</dd>
+        <dt>{t("detail.riskLabel")}</dt>
+        <dd>{r.risk ? <Badge kind={r.risk} /> : "—"}</dd>
+        <dt>{t("detail.estimate")}</dt>
+        <dd><Usd v={r.finops?.monthly_increase_usd} /></dd>
+      </dl>
       {needed.length > 0 ? (
         <ul>
           {needed.map((a) => (
@@ -91,11 +98,11 @@ export default function RequestDetail({ id, me }: { id: string; me: Me }) {
   if (loading) return <Loading what="request" />;
   if (error || !r) return <ErrorAlert message={error ?? t("detail.notFound")} />;
   return (
-    <div className="card">
-      <h2>
+    <div className="page">
+      <h1>
         {t("detail.title", { id: r.id.slice(0, 8) })} <Badge kind={r.state} />{" "}
         {r.risk && <Badge kind={r.risk}>{t("detail.risk", { risk: t(`enum.${r.risk}`) })}</Badge>}
-      </h2>
+      </h1>
       <Tabs
         label={t("detail.sections")}
         tabs={[
@@ -104,15 +111,15 @@ export default function RequestDetail({ id, me }: { id: string; me: Me }) {
             label: t("detail.tabs.overview"),
             content: (
               <div>
-                <h3>{t("detail.original")}</h3>
+                <h2>{t("detail.original")}</h2>
                 <blockquote>{r.text}</blockquote>
-                <h3>{t("detail.interpretation")}</h3>
+                <h2>{t("detail.interpretation")}</h2>
                 {r.module_id ? (
                   <>
                     <p>
                       {t("detail.module")}: <code>{r.module_id}</code> v{r.module_version} · {r.application} · {r.environment} · {r.region}
                     </p>
-                    <div className="table-wrap">
+                    <TableWrap label={t("detail.parameters")}>
                       <table>
                         <caption className="sr-only">{t("detail.parameters")}</caption>
                         <thead>
@@ -130,7 +137,7 @@ export default function RequestDetail({ id, me }: { id: string; me: Me }) {
                           ))}
                         </tbody>
                       </table>
-                    </div>
+                    </TableWrap>
                     {r.validation && (
                       <p className="muted">
                         {t("detail.validation")}: {r.validation.status}
@@ -152,10 +159,12 @@ export default function RequestDetail({ id, me }: { id: string; me: Me }) {
               <div>
                 {Object.entries(r.files).map(([path, body]) => (
                   <section key={path}>
-                    <h3>
+                    <h2>
                       <code>{path}</code>
-                    </h3>
-                    <pre>{body}</pre>
+                    </h2>
+                    <TableWrap label={path}>
+                      <pre>{body}</pre>
+                    </TableWrap>
                   </section>
                 ))}
                 <p className="muted">{t("detail.terraformNote")}</p>

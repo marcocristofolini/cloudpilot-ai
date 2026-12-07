@@ -9,7 +9,7 @@ export default function Approvals({ onOpen }: { onOpen: (id: string) => void }) 
   if (loading) return <Loading what="requests" />;
   const waiting = data ?? [];
   return (
-    <div className="card">
+    <div className="page">
       <PageHeader title={t("approvals.title")} intro={t("approvals.intro")} />
       <ErrorAlert message={error} />
       {data && waiting.length === 0 && <EmptyState>{t("approvals.empty")}</EmptyState>}

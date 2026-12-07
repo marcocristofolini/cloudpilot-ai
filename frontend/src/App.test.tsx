@@ -224,8 +224,8 @@ describe("App", () => {
   it("shows the demo disclaimers, opens on the overview and switches identity", async () => {
     fetchMock.mockImplementation(apiMock());
     render(<App />);
-    expect(screen.getByRole("note")).toHaveTextContent(/not production authentication/);
-    expect(screen.getByRole("note")).toHaveTextContent(/not AWS prices/);
+    expect(screen.getByRole("complementary")).toHaveTextContent(/not production authentication/);
+    expect(screen.getByRole("complementary")).toHaveTextContent(/not AWS prices/);
     await screen.findByRole("heading", { name: "Overview" });
     expect(screen.getByRole("button", { name: "Overview" })).toHaveAttribute("aria-current", "page");
     await userEvent.selectOptions(screen.getByLabelText("Demo user"), "bob");
