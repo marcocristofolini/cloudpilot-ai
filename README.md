@@ -55,6 +55,15 @@ This is an MVP / portfolio project, **not a production service**. Read [Status](
 
 *System architecture, generated with [Archify](https://github.com/tt-a1i/archify) from the code. Amazon Bedrock and GitHub are optional and have never been run against the real services; Conftest is CI-only tooling. Interactive version: [system-architecture.html](docs/architecture/system-architecture.html) (open it locally).*
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/architecture/infrastructure-request-flow.dark.svg">
+    <img src="docs/architecture/infrastructure-request-flow.light.svg" alt="Infrastructure request flow: developer, portal and API, AI Gateway, catalog allowlist, Terraform, policy engine, FinOps, human approval, then Completed with a pull request or Rejected" width="100%">
+  </picture>
+</p>
+
+*Request flow. The catalog allowlist and the policy engine decide; the AI Gateway only interprets the text. A clean review is auto-approved, otherwise a human approver (same team, not the requester) decides. `Completed` means a pull request was opened, never that anything was deployed. Interactive version: [infrastructure-request-flow.html](docs/architecture/infrastructure-request-flow.html).*
+
 One backend process holds all modules (no microservices): `catalog`, `terraform`, `policy`, `finops`, `reviewer`, `ai_gateway`, `providers`, `workflow`, `pipeline`, `github`, `mcp_server`. Prose: [docs/architecture.md](docs/architecture.md).
 
 Six interactive diagrams (generated with Archify from the code) live in [docs/architecture/](docs/architecture/): system architecture, infrastructure request flow, AI Gateway, Terraform review, MCP, and a **future** AWS deployment reference (not built). They are standalone HTML files: clone the repo and open them in a browser (GitHub only displays their source). See [docs/architecture/README.md](docs/architecture/README.md).

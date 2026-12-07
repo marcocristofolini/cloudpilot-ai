@@ -12,7 +12,7 @@ Six interactive diagrams generated with [Archify](https://github.com/tt-a1i/arch
 | [aws-deployment-reference.html](aws-deployment-reference.html) | ECS Fargate, IAM, OIDC, Bedrock, Step Functions, PostgreSQL, S3, OpenTelemetry | **FUTURE REFERENCE. Not built, not provisioned.** Every node is tagged PLANNED |
 
 ## Static SVGs
-`system-architecture.light.svg` and `.dark.svg` are exported from the HTML for the project READMEs (`node <archify-skill-dir>/bin/export-svg.mjs system-architecture.html system-architecture.light.svg light`, same with `dark`). Re-export them whenever the HTML changes; they are not regenerated automatically.
+`system-architecture.*.svg` and `infrastructure-request-flow.*.svg` (light and dark) are exported from the HTML for the project READMEs (`node <archify-skill-dir>/bin/export-svg.mjs system-architecture.html system-architecture.light.svg light`, same with `dark`). Re-export them whenever the HTML changes; they are not regenerated automatically.
 
 ## Viewing
 Open any `.html` file in a browser (double-click or `file://`). GitHub shows HTML as source, so clone the repo or download the file. Use the toolbar for light/dark, Live/Still motion and export.
