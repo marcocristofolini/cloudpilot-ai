@@ -1,11 +1,11 @@
-FROM node:24.23.0-bookworm-slim AS build
+FROM node:26.14.0-bookworm-slim AS build
 WORKDIR /app
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 COPY frontend/ ./
 RUN npm run build
 
-FROM nginxinc/nginx-unprivileged:1.29.8-alpine
+FROM nginxinc/nginx-unprivileged:1.31.7-alpine
 # Pick up Alpine security fixes newer than the pinned base image, then drop back to the non-root user.
 USER root
 RUN apk upgrade --no-cache
