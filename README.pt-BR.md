@@ -44,6 +44,18 @@ Este é um MVP / projeto de portfólio, **não um serviço de produção**. Leia
 - Servidor MCP com 10 ferramentas; automação opcional de PR no GitHub (nunca faz merge, nunca aplica).
 - Observabilidade: logs JSON com correlation id, métricas Prometheus, OpenTelemetry opcional, dashboard Grafana.
 
+## Dashboard (capturas de tela)
+
+Capturas do portal em execução no modo de demonstração (identidades e preços de demonstração, provedor de IA local). As telas de aprovação usam o usuário de demonstração *Bob*, aprovador do time payments, e o limite de aprovação do time payments foi reduzido para US$ 0,10 para que uma solicitação pequena aguarde aprovação. As mensagens geradas pela API (resumo do plano, achados) ficam em inglês mesmo com o portal em português.
+
+| Visão geral (aprovador) | Aprovações |
+|---|---|
+| <img src="docs/media/screenshots/en-overview.png" alt="Overview with request counts and recent requests" width="100%"> | <img src="docs/media/screenshots/en-approvals.png" alt="Approvals queue" width="100%"> |
+| **Solicitação: políticas, risco e custo** | **Catálogo** |
+| <img src="docs/media/screenshots/en-request-policies.png" alt="Request detail, policies and risk tab" width="100%"> | <img src="docs/media/screenshots/en-catalog.png" alt="Service catalog" width="100%"> |
+| **AI Gateway** | **Português (pt-BR) e celular** |
+| <img src="docs/media/screenshots/en-ai-gateway.png" alt="AI Gateway usage and limits" width="100%"> | <img src="docs/media/screenshots/pt-BR-overview.png" alt="Overview in Portuguese" width="49%"> <img src="docs/media/screenshots/en-mobile-overview.png" alt="Overview on a phone" width="24%"> |
+
 ## Arquitetura e diagramas
 
 <p align="center">
@@ -63,6 +75,15 @@ Este é um MVP / projeto de portfólio, **não um serviço de produção**. Leia
 </p>
 
 *Fluxo da solicitação. A allowlist do catálogo e o motor de políticas decidem; o AI Gateway apenas interpreta o texto. Uma revisão limpa é aprovada automaticamente; caso contrário, um aprovador humano (mesmo time, não o solicitante) decide. `Completed` significa que um pull request foi aberto, nunca que algo foi implantado. Versão interativa: [infrastructure-request-flow.html](docs/architecture/infrastructure-request-flow.html).*
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/media/request-flow-story.pt-BR.dark.svg">
+    <img src="docs/media/request-flow-story.pt-BR.light.svg" alt="Passo a passo animado de uma solicitação: entender o texto, allowlist do catálogo, prévia do Terraform, políticas, FinOps, aprovação humana, depois pull request ou rejeição" width="100%">
+  </picture>
+</p>
+
+*Passo a passo animado do fluxo da solicitação (o diagrama roda sozinho; a narração está em português, os rótulos do diagrama em inglês). Vídeo em resolução total, 80 s: [request-flow.pt-BR.mp4](docs/media/request-flow.pt-BR.mp4), também [em inglês](docs/media/request-flow.en.mp4). Gerado com o recurso de story do Archify a partir do mesmo diagrama.*
 
 Um único processo de backend contém todos os módulos (sem microsserviços): `catalog`, `terraform`, `policy`, `finops`, `reviewer`, `ai_gateway`, `providers`, `workflow`, `pipeline`, `github`, `mcp_server`. Texto: [docs/architecture.md](docs/architecture.md).
 

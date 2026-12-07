@@ -14,12 +14,15 @@ Six interactive diagrams generated with [Archify](https://github.com/tt-a1i/arch
 ## Static SVGs
 `system-architecture.*.svg` and `infrastructure-request-flow.*.svg` (light and dark) are exported from the HTML for the project READMEs (`node <archify-skill-dir>/bin/export-svg.mjs system-architecture.html system-architecture.light.svg light`, same with `dark`). Re-export them whenever the HTML changes; they are not regenerated automatically.
 
+## Story video and screenshots (`docs/media/`)
+`request-flow-story.*.svg` (animated, light/dark) and `request-flow.*.mp4` (1080p, about 80 s, 18 MB each) are generated from `infrastructure-request-flow.html` with Archify's story feature, from a brief with 3 scenes (understand, controls decide, outcome) written in English and Portuguese. Narration changes need a new brief; the diagram labels stay in English. The dashboard screenshots in `docs/media/screenshots/` come from the portal running locally on demo data; re-take them when the UI changes.
+
 ## Viewing
 Open any `.html` file in a browser (double-click or `file://`). GitHub shows HTML as source, so clone the repo or download the file. Use the toolbar for light/dark, Live/Still motion and export.
 
 ## Honesty notes
 - The diagrams were derived by reading the modules under `backend/app/`. They were not produced by a static-analysis pass over the whole repository, so relationships are the ones documented in the sources, not an exhaustive dependency graph.
-- All six passed Archify's automated gates (schema, delivery, strict check, real-browser check). Only the system and AI Gateway diagrams were also inspected visually by the author; the others have not been individually reviewed.
+- All six passed Archify's automated gates (schema, delivery, strict check, real-browser check). All six were also inspected visually in a browser. The system diagram was re-laid out by hand (tall FastAPI hub, engines aligned on its right) because the automatic layout produced a tall, tangled result. The AWS reference diagram is readable but its fan-out from ECS is long; it is a future reference, not a runtime diagram.
 - The "Conftest" node is CI/local tooling that evaluates the same `policies/rego/main.rego`; it is not part of the runtime API.
 
 ## Updating

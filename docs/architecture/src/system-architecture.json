@@ -1,9 +1,6 @@
 {
   "schema_version": 1,
   "diagram_type": "architecture",
-  "layout": {
-    "mode": "auto"
-  },
   "meta": {
     "title": "CloudPilot AI — system architecture (implemented)",
     "output": "docs/architecture/system-architecture.html",
@@ -15,108 +12,244 @@
       "id": "dev",
       "type": "external",
       "label": "Developer / approver",
-      "sublabel": "demo identity"
+      "sublabel": "demo identity",
+      "pos": [
+        40,
+        330
+      ],
+      "size": [
+        160,
+        64
+      ]
     },
     {
       "id": "portal",
       "type": "frontend",
       "label": "Developer Portal",
-      "sublabel": "React + nginx, pt-BR / en"
+      "sublabel": "React + nginx, pt-BR / en",
+      "pos": [
+        260,
+        330
+      ],
+      "size": [
+        160,
+        64
+      ]
     },
     {
       "id": "api",
       "type": "backend",
       "label": "FastAPI",
-      "sublabel": "single process /api"
+      "sublabel": "single process /api",
+      "pos": [
+        500,
+        150
+      ],
+      "size": [
+        160,
+        400
+      ]
     },
     {
       "id": "db",
       "type": "database",
       "label": "PostgreSQL",
-      "sublabel": "SQLite in tests"
+      "sublabel": "SQLite in tests",
+      "pos": [
+        500,
+        600
+      ],
+      "size": [
+        160,
+        64
+      ]
     },
     {
       "id": "wf",
       "type": "backend",
       "label": "Workflow engine",
-      "sublabel": "explicit state machine"
+      "sublabel": "explicit state machine",
+      "pos": [
+        500,
+        30
+      ],
+      "size": [
+        160,
+        64
+      ]
     },
     {
       "id": "gw",
       "type": "backend",
       "label": "AI Gateway",
-      "sublabel": "agents, limits, audit"
+      "sublabel": "agents, limits, audit",
+      "pos": [
+        760,
+        150
+      ],
+      "size": [
+        160,
+        64
+      ]
     },
     {
       "id": "local",
       "type": "backend",
       "label": "Local provider",
-      "sublabel": "deterministic, no network"
+      "sublabel": "deterministic, no network",
+      "pos": [
+        1000,
+        80
+      ],
+      "size": [
+        160,
+        64
+      ]
     },
     {
       "id": "bedrock",
       "type": "cloud",
       "label": "Amazon Bedrock",
       "sublabel": "Converse API",
-      "tag": "optional · stub-tested only"
+      "tag": "optional · stub-tested only",
+      "pos": [
+        1000,
+        230
+      ],
+      "size": [
+        160,
+        64
+      ]
     },
     {
       "id": "tf",
       "type": "backend",
       "label": "Terraform engine",
-      "sublabel": "render + fmt/validate"
+      "sublabel": "render + fmt/validate",
+      "pos": [
+        760,
+        250
+      ],
+      "size": [
+        160,
+        64
+      ]
     },
     {
       "id": "opa",
       "type": "security",
       "label": "Policy engine",
       "sublabel": "opa eval, main.rego",
-      "tag": "fails closed"
+      "tag": "fails closed",
+      "pos": [
+        760,
+        350
+      ],
+      "size": [
+        160,
+        64
+      ]
     },
     {
       "id": "conftest",
       "type": "security",
       "label": "Conftest",
       "sublabel": "same main.rego",
-      "tag": "CI only"
+      "tag": "CI only",
+      "pos": [
+        1000,
+        350
+      ],
+      "size": [
+        160,
+        64
+      ]
     },
     {
       "id": "fin",
       "type": "backend",
       "label": "FinOps",
       "sublabel": "demo prices",
-      "tag": "demo-fixture"
+      "tag": "demo-fixture",
+      "pos": [
+        760,
+        450
+      ],
+      "size": [
+        160,
+        64
+      ]
     },
     {
       "id": "mcp",
       "type": "backend",
       "label": "MCP server",
-      "sublabel": "10 tools, stdio"
+      "sublabel": "10 tools, stdio",
+      "pos": [
+        1000,
+        640
+      ],
+      "size": [
+        160,
+        64
+      ]
     },
     {
       "id": "gh",
       "type": "external",
       "label": "GitHub",
       "sublabel": "App token, PR only",
-      "tag": "optional · mock-tested only"
+      "tag": "optional · mock-tested only",
+      "pos": [
+        760,
+        550
+      ],
+      "size": [
+        160,
+        64
+      ]
     },
     {
       "id": "otel",
       "type": "messagebus",
       "label": "OpenTelemetry",
-      "sublabel": "OTLP if endpoint set"
+      "sublabel": "OTLP if endpoint set",
+      "pos": [
+        260,
+        560
+      ],
+      "size": [
+        160,
+        64
+      ]
     },
     {
       "id": "prom",
       "type": "cloud",
       "label": "Prometheus",
-      "sublabel": "scrapes /metrics"
+      "sublabel": "scrapes /metrics",
+      "pos": [
+        260,
+        450
+      ],
+      "size": [
+        160,
+        64
+      ]
     },
     {
       "id": "graf",
       "type": "frontend",
       "label": "Grafana",
-      "sublabel": "provisioned dashboard"
+      "sublabel": "provisioned dashboard",
+      "pos": [
+        40,
+        450
+      ],
+      "size": [
+        160,
+        64
+      ]
     }
   ],
   "connections": [

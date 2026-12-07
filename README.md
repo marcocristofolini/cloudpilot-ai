@@ -44,6 +44,18 @@ This is an MVP / portfolio project, **not a production service**. Read [Status](
 - MCP server exposing 10 tools; optional GitHub PR automation (never merges, never applies).
 - Observability: JSON logs with correlation id, Prometheus metrics, optional OpenTelemetry, Grafana dashboard.
 
+## Dashboard
+
+Screenshots of the running portal in demo mode (demo identities, demo prices, local AI provider). The approval screens use the demo user *Bob*, an approver of the payments team, and the payments team's approval threshold was lowered to US$ 0.10 so that a small request waits for approval. Messages produced by the API (plan summary, findings) are in English even when the portal is in Portuguese.
+
+| Overview (approver) | Approvals |
+|---|---|
+| <img src="docs/media/screenshots/en-overview.png" alt="Overview with request counts and recent requests" width="100%"> | <img src="docs/media/screenshots/en-approvals.png" alt="Approvals queue" width="100%"> |
+| **Request: policies, risk and cost** | **Catalog** |
+| <img src="docs/media/screenshots/en-request-policies.png" alt="Request detail, policies and risk tab" width="100%"> | <img src="docs/media/screenshots/en-catalog.png" alt="Service catalog" width="100%"> |
+| **AI Gateway** | **Portuguese (pt-BR) and mobile** |
+| <img src="docs/media/screenshots/en-ai-gateway.png" alt="AI Gateway usage and limits" width="100%"> | <img src="docs/media/screenshots/pt-BR-overview.png" alt="Overview in Portuguese" width="49%"> <img src="docs/media/screenshots/en-mobile-overview.png" alt="Overview on a phone" width="24%"> |
+
 ## Architecture and diagrams
 
 <p align="center">
@@ -63,6 +75,15 @@ This is an MVP / portfolio project, **not a production service**. Read [Status](
 </p>
 
 *Request flow. The catalog allowlist and the policy engine decide; the AI Gateway only interprets the text. A clean review is auto-approved, otherwise a human approver (same team, not the requester) decides. `Completed` means a pull request was opened, never that anything was deployed. Interactive version: [infrastructure-request-flow.html](docs/architecture/infrastructure-request-flow.html).*
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/media/request-flow-story.en.dark.svg">
+    <img src="docs/media/request-flow-story.en.light.svg" alt="Animated walkthrough of a request: understand the text, catalog allowlist, Terraform preview, policies, FinOps, human approval, then a pull request or a rejection" width="100%">
+  </picture>
+</p>
+
+*Animated walkthrough of the request flow (the diagram plays on its own; the narration is in English). Full-resolution video, 80 s: [request-flow.en.mp4](docs/media/request-flow.en.mp4), also available [in Portuguese](docs/media/request-flow.pt-BR.mp4). Generated with Archify's story feature from the same diagram.*
 
 One backend process holds all modules (no microservices): `catalog`, `terraform`, `policy`, `finops`, `reviewer`, `ai_gateway`, `providers`, `workflow`, `pipeline`, `github`, `mcp_server`. Prose: [docs/architecture.md](docs/architecture.md).
 
