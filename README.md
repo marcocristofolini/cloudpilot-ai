@@ -207,3 +207,7 @@ Demo identity; demonstration prices; synthetic preview plans (no AWS access to p
 ## Roadmap (planned, not built)
 
 OIDC; Backstage plugin; real `terraform plan` in a sandboxed pipeline with GitHub OIDC → AWS role; Infracost ingestion; Step Functions for durable approvals; ECS Fargate deployment; remote authenticated MCP transport; Alembic migrations; atomic budget reservation; more modules (SNS, DynamoDB, RDS, Lambda, IAM, SG).
+
+## License
+
+Licensed under the [Apache License, Version 2.0](LICENSE) (see also [NOTICE](NOTICE)). Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).

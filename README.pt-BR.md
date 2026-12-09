@@ -207,3 +207,7 @@ Identidade de demonstração; preços de demonstração; planos de prévia sint�
 ## Roadmap (planejado, não construído)
 
 OIDC; plugin Backstage; `terraform plan` real em pipeline isolado com GitHub OIDC → role AWS; ingestão do Infracost; Step Functions para aprovações duráveis; deploy no ECS Fargate; transporte MCP remoto e autenticado; migrations com Alembic; reserva atômica de orçamento; mais módulos (SNS, DynamoDB, RDS, Lambda, IAM, SG).
+
+## Licença
+
+Licenciado sob a [Apache License, Version 2.0](LICENSE) (veja também [NOTICE](NOTICE)). Contribuições são bem-vindas — veja [CONTRIBUTING.md](CONTRIBUTING.md).
