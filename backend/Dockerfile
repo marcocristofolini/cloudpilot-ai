@@ -1,5 +1,5 @@
 # Build context is the repository root (policies, modules and fixtures ship with the backend).
-FROM openpolicyagent/opa:1.23.0-static AS opa
+FROM openpolicyagent/opa:1.23.2-static AS opa
 
 FROM python:3.13.18-slim-bookworm AS build
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy PIP_NO_CACHE_DIR=1
