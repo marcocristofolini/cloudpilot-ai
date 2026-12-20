@@ -54,7 +54,7 @@ services:
   # Optional: docker compose --profile observability up
   prometheus:
     profiles: [observability]
-    image: prom/prometheus:v3.16.0
+    image: prom/prometheus:v3.17.0
     volumes:
       - ./ops/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
     ports:
@@ -63,7 +63,7 @@ services:
 
   grafana:
     profiles: [observability]
-    image: grafana/grafana:13.3.2
+    image: grafana/grafana:13.4.0
     environment:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-change-me-local-only}
       GF_USERS_ALLOW_SIGN_UP: "false"
